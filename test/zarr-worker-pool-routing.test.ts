@@ -142,3 +142,31 @@ describe('ZarrWorkerPool — routing hash fix + channel-aware routing', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 });
+
+describe('ZarrWorkerPool — ?sticky=1 routing', () => {
+  function makeStickyPool(workerCount: number): ZarrWorkerPool {
+    const pool = makePool(workerCount);
+    (pool as any).stickyRouting = true;
+    (pool as any).groupsPerWorker = new Array(workerCount).fill(0);
+    return pool;
+  }
+
+  it('gives up to pool-size chunk groups distinct workers (four channels of one plane slab)', () => {
+    const pool = makeStickyPool(8);
+    const workers = [0, 1, 2, 3].map(ch => (pool as any).workerIndexForChunk(0, 0, 0, 0, ch));
+    expect(new Set(workers).size).toBe(4);
+  });
+
+  it('keeps a group on the worker it was first given', () => {
+    const pool = makeStickyPool(8);
+    const first = (pool as any).workerIndexForChunk(0, 2, 1, 0, 1);
+    for (let ch = 0; ch < 20; ch++) (pool as any).workerIndexForChunk(0, ch, 0, 3, 0);
+    expect((pool as any).workerIndexForChunk(0, 2, 1, 0, 1)).toBe(first);
+  });
+
+  it('spreads groups evenly once there are more groups than workers', () => {
+    const pool = makeStickyPool(4);
+    for (let cx = 0; cx < 12; cx++) (pool as any).workerIndexForChunk(0, cx, 0, 0, 0);
+    expect((pool as any).groupsPerWorker).toEqual([3, 3, 3, 3]);
+  });
+});

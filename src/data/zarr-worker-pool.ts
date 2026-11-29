@@ -65,6 +65,10 @@ export class ZarrWorkerPool {
   /** Stored from init() for spatial worker routing (see workerIndexFor). */
   private lodParams: ZarrWorkerRequest['lodParams'] = [];
   private logicalBrickSize = 64;
+  /** ?sticky=1: chunk group → worker, assigned to the worker with the fewest groups */
+  private stickyRouting = false;
+  private groupWorker = new Map<string, number>();
+  private groupsPerWorker: number[] = [];
 
   /** Maps request ID → worker index, for routing cancel messages */
   private requestToWorker = new Map<number, number>();
@@ -96,6 +100,8 @@ export class ZarrWorkerPool {
     this.is16bit = is16bit;
     this.lodParams = lodParams;
     this.logicalBrickSize = logicalBrickSize;
+    this.stickyRouting = isFlagEnabled('sticky');
+    this.groupsPerWorker = new Array<number>(this.poolSize).fill(0);
     const initPromises: Promise<void>[] = [];
 
     for (let i = 0; i < this.poolSize; i++) {
@@ -242,6 +248,7 @@ export class ZarrWorkerPool {
    *  shared implementation. `channelIndex` defaults to 0 for callers with no channel axis. */
   private workerIndexForChunk(lod: number, cx: number, cy: number, cz: number, channelIndex = 0): number {
     if (this.workers.length === 0) return -1;
+    if (this.stickyRouting) return this.stickyWorkerFor(`${lod}:${channelIndex}:${cx}/${cy}/${cz}`);
     let h = (cx * 73856093) ^ (cy * 19349663) ^ (cz * 83492791) ^ ((lod + 1) * 2654435761) ^ (channelIndex * 2246822519);
     // Math.imul, not `*`: plain float64 multiply overflows MAX_SAFE_INTEGER and
     // loses low bits before `>>> 0`, collapsing most coords onto worker 0.
@@ -250,6 +257,19 @@ export class ZarrWorkerPool {
     // pair with `>>> 0` — signed `h ^ (h>>>15)` + negative `%` would index workers OOB.
     h = (h ^ (h >>> 15)) >>> 0;
     return h % this.workers.length;
+  }
+
+  /** ?sticky=1: a new chunk group goes to the worker with the fewest groups, so up to
+   *  pool-size groups (e.g. one plane-chunk slab per channel) never share a cache. */
+  private stickyWorkerFor(group: string): number {
+    let w = this.groupWorker.get(group);
+    if (w === undefined) {
+      w = 0;
+      for (let i = 1; i < this.workers.length; i++) if (this.groupsPerWorker[i]! < this.groupsPerWorker[w]!) w = i;
+      this.groupWorker.set(group, w);
+      this.groupsPerWorker[w]!++;
+    }
+    return w;
   }
 
   /** Load a 66³ brick, routed to a worker by spatial+channel footprint. Supports AbortSignal cancellation. */
