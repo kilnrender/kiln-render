@@ -163,13 +163,25 @@ describe('chunkCacheBudgetBytes', () => {
     };
     const fanout = estimateBrickChunkFanout(params, PHYSICAL);
     expect(fanout).toBe(66);
-    expect(chunkCacheBudgetBytes(2 * MiB, fanout)).toBe(132 * MiB);
+    expect(chunkCacheBudgetBytes([2 * MiB], [fanout])).toBe(132 * MiB);
   });
 
   it('keeps at least 8 of the largest chunk and 64 MB, capped at 256 MB', () => {
-    expect(chunkCacheBudgetBytes(10 * MiB, 1)).toBe(80 * MiB);
-    expect(chunkCacheBudgetBytes(MiB / 2, 27)).toBe(64 * MiB);
-    expect(chunkCacheBudgetBytes(8 * MiB, 66)).toBe(256 * MiB);
+    expect(chunkCacheBudgetBytes([10 * MiB], [1])).toBe(80 * MiB);
+    expect(chunkCacheBudgetBytes([MiB / 2], [27])).toBe(64 * MiB);
+    expect(chunkCacheBudgetBytes([8 * MiB], [66])).toBe(256 * MiB);
+  });
+
+  it('pairs fanout and chunk size per level in a mixed pyramid', () => {
+    // plane level: 66 × 2 MiB = 132 MiB; cube level: 8 × 4 MiB = 32 MiB
+    expect(chunkCacheBudgetBytes([2 * MiB, 4 * MiB], [66, 8])).toBe(132 * MiB);
+  });
+
+  it('ignores levels with no chunk seen yet', () => {
+    const seen: number[] = [];
+    seen[2] = 2 * MiB;
+    expect(chunkCacheBudgetBytes(seen, [66, 66, 66])).toBe(132 * MiB);
+    expect(chunkCacheBudgetBytes([], [66])).toBe(64 * MiB);
   });
 });
 

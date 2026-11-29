@@ -134,11 +134,17 @@ export function estimateDatasetFanoutMultiplier(lodParamsList: LodChunkParams[],
 const MIN_CHUNK_CACHE_BYTES = 64 * 1024 * 1024;
 const MAX_CHUNK_CACHE_BYTES = 256 * 1024 * 1024;
 
-/** Per-worker decoded-chunk budget: room for one brick's chunks (at least 8 of the
- *  largest), between 64 and 256 MB. Plane chunks (z = 1) need 66 planes per brick;
- *  with less, every brick of a slab refetches them. */
-export function chunkCacheBudgetBytes(largestChunkBytes: number, maxBrickFanout: number): number {
-  return Math.min(MAX_CHUNK_CACHE_BYTES, Math.max(MIN_CHUNK_CACHE_BYTES, Math.max(8, maxBrickFanout) * largestChunkBytes));
+/** Per-worker decoded-chunk budget: room for one brick's chunks at the most demanding
+ *  level (per level: at least 8 of its largest chunk), between 64 and 256 MB. Plane
+ *  chunks (z = 1) need 66 planes per brick; with less, every brick of a slab refetches them.
+ *  Fanout and chunk size are paired per level, so a mixed pyramid doesn't multiply one
+ *  level's fanout by another level's chunk size. */
+export function chunkCacheBudgetBytes(largestChunkBytesByLod: readonly number[], brickFanoutByLod: readonly number[]): number {
+  let need = 0;
+  largestChunkBytesByLod.forEach((bytes, lod) => {
+    need = Math.max(need, Math.max(8, brickFanoutByLod[lod] ?? 8) * (bytes ?? 0));
+  });
+  return Math.min(MAX_CHUNK_CACHE_BYTES, Math.max(MIN_CHUNK_CACHE_BYTES, need));
 }
 
 /** Positions of x, y and z within the last three array dimensions. */
