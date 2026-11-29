@@ -5,6 +5,7 @@ import {
   summarizeBorderBytes,
   estimateBrickChunkFanout,
   estimateDatasetFanoutMultiplier,
+  chunkCacheBudgetBytes,
   clampedLutEntry,
   chunkCoords,
   chunkLayout,
@@ -148,6 +149,27 @@ describe('estimateBrickChunkFanout / estimateDatasetFanoutMultiplier', () => {
 
   it('estimateDatasetFanoutMultiplier falls back to 8 for an empty LOD list', () => {
     expect(estimateDatasetFanoutMultiplier([], PHYSICAL)).toBe(8);
+  });
+});
+
+describe('chunkCacheBudgetBytes', () => {
+  const MiB = 1024 * 1024;
+
+  it('holds all 66 planes a brick of 1024² uint16 plane chunks needs', () => {
+    const params: LodChunkParams = {
+      scaleX: 1, scaleY: 1, scaleZ: 1,
+      actualDimX: 1024, actualDimY: 1024, actualDimZ: 128,
+      csx: 1024, csy: 1024, csz: 1,
+    };
+    const fanout = estimateBrickChunkFanout(params, PHYSICAL);
+    expect(fanout).toBe(66);
+    expect(chunkCacheBudgetBytes(2 * MiB, fanout)).toBe(132 * MiB);
+  });
+
+  it('keeps at least 8 of the largest chunk and 64 MB, capped at 256 MB', () => {
+    expect(chunkCacheBudgetBytes(10 * MiB, 1)).toBe(80 * MiB);
+    expect(chunkCacheBudgetBytes(MiB / 2, 27)).toBe(64 * MiB);
+    expect(chunkCacheBudgetBytes(8 * MiB, 66)).toBe(256 * MiB);
   });
 });
 

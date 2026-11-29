@@ -48,7 +48,7 @@ On a 10 MB/s, 40 ms link this brought first content from 3.3 s to 0.6 s for a 4-
 ## Refinement
 
 - **Progressive multichannel commit:** a refined brick is committed when its first visible channel arrives. Until the other channels land, they show the ancestor's data resampled into the new slot, so nothing changes visually. If the ancestor isn't in the CPU cache, the brick waits for all channels.
-- **Worker chunk cache:** each worker keeps up to 8 of the largest chunks it has seen (64–256 MB), enough to cover the planes a Z range of whole-plane chunks needs.
+- **Worker chunk cache:** each worker keeps enough decoded chunks for one brick (64–256 MB): at least 8 of the largest chunks, and all 66 planes for plane chunks (z = 1). The bricks of one slab within a plane chunk go to the same worker, so each plane is fetched about once per slab.
 
 On the same link: first new detail after a zoom went from 11.5 s to 3.2 s (4-channel embryo) and from 4.4 s to 1.0 s (4-channel yeast); a pan across the embryo re-converges in 2.1 s instead of 5.4 s with 97 % fewer bytes.
 

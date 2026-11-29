@@ -131,6 +131,16 @@ export function estimateDatasetFanoutMultiplier(lodParamsList: LodChunkParams[],
   return Math.max(1, ...lodParamsList.map(p => estimateBrickChunkFanout(p, physSize)));
 }
 
+const MIN_CHUNK_CACHE_BYTES = 64 * 1024 * 1024;
+const MAX_CHUNK_CACHE_BYTES = 256 * 1024 * 1024;
+
+/** Per-worker decoded-chunk budget: room for one brick's chunks (at least 8 of the
+ *  largest), between 64 and 256 MB. Plane chunks (z = 1) need 66 planes per brick;
+ *  with less, every brick of a slab refetches them. */
+export function chunkCacheBudgetBytes(largestChunkBytes: number, maxBrickFanout: number): number {
+  return Math.min(MAX_CHUNK_CACHE_BYTES, Math.max(MIN_CHUNK_CACHE_BYTES, Math.max(8, maxBrickFanout) * largestChunkBytes));
+}
+
 /** Positions of x, y and z within the last three array dimensions. */
 export type SpatialOrder = [number, number, number];
 

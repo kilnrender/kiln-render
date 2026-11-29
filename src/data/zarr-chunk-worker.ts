@@ -11,7 +11,7 @@ import zstd from 'numcodecs/zstd';
 import { TolerantFetchStore } from './tolerant-fetch-store.js';
 import { float32ToFloat16Bits, getUint16ToFloat16Lut } from '../utils/float16.js';
 import { SharedFetchRegistry } from './shared-fetch.js';
-import { computeBrickChunkFootprint, computeBrickCoreChunkRange, clampedLutEntry, chunkCoords, chunkLayout } from './chunk-math.js';
+import { computeBrickChunkFootprint, computeBrickCoreChunkRange, clampedLutEntry, chunkCoords, chunkLayout, estimateDatasetFanoutMultiplier, chunkCacheBudgetBytes } from './chunk-math.js';
 
 // Static codec imports — zarrita's dynamic imports fail in Vite dev workers.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -145,13 +145,11 @@ interface DecodedChunk { data: ArrayLike<number>; shape: number[]; stride: numbe
 const chunkCache = new Map<string, DecodedChunk & { bytes: number }>();
 let cacheBytes = 0;
 let largestChunkBytes = 0;
-const MIN_CACHE_BYTES = 64 * 1024 * 1024;
-const MAX_CACHE_BYTES = 256 * 1024 * 1024;
+/** Most chunks one brick footprint touches, over all levels (set at init). */
+let maxBrickFanout = 8;
 
-/** Per-worker decoded-chunk budget: at least 64 MB, 8 of the largest chunk seen, capped at 256 MB.
- *  Whole-plane sources re-fetch shared planes when this is too small (32 MB lost ~38% on zebrafish). */
 function cacheBudgetBytes(): number {
-  return Math.min(MAX_CACHE_BYTES, Math.max(MIN_CACHE_BYTES, 8 * largestChunkBytes));
+  return chunkCacheBudgetBytes(largestChunkBytes, maxBrickFanout);
 }
 
 // In-flight chunk fetch promises — coalesces concurrent requests for the same chunk
@@ -259,6 +257,7 @@ self.onmessage = (event: MessageEvent<ZarrWorkerRequest>) => {
         LOGICAL_SIZE = event.data.logicalBrickSize ?? 64;
         PHYSICAL_SIZE = event.data.physicalBrickSize ?? 66;
         lodParams = event.data.lodParams ?? [];
+        maxBrickFanout = estimateDatasetFanoutMultiplier(lodParams, PHYSICAL_SIZE);
         is16bit = event.data.is16bit ?? false;
         targetFormat = event.data.targetFormat ?? 'r16unorm';
         isFloat32 = event.data.isFloat32 ?? false;
