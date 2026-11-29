@@ -144,23 +144,30 @@ describe('ZarrWorkerPool — routing hash fix + channel-aware routing', () => {
 });
 
 describe('ZarrWorkerPool — ?sticky=1 routing', () => {
-  function makeStickyPool(workerCount: number): ZarrWorkerPool {
+  function makeStickyPool(workerCount: number, channelChunkSize = 1): ZarrWorkerPool {
     const pool = makePool(workerCount);
+    (pool as any).lodParams = [{ ...LOD_PARAMS[0], channelChunkSize }];
     (pool as any).stickyRouting = true;
     (pool as any).groupsPerWorker = new Array(workerCount).fill(0);
     return pool;
   }
 
-  it('gives up to pool-size chunk groups distinct workers (four channels of one plane slab)', () => {
-    const pool = makeStickyPool(8);
+  it('gives channels stored in separate chunks distinct workers (four channels of one plane slab)', () => {
+    const pool = makeStickyPool(8, 1);
     const workers = [0, 1, 2, 3].map(ch => (pool as any).workerIndexForChunk(0, 0, 0, 0, ch));
     expect(new Set(workers).size).toBe(4);
+  });
+
+  it('keeps channels packed into one chunk on one worker, as they share one decoded chunk', () => {
+    const pool = makeStickyPool(8, 4);
+    const workers = [0, 1, 2, 3].map(ch => (pool as any).workerIndexForChunk(0, 0, 0, 0, ch));
+    expect(new Set(workers).size).toBe(1);
   });
 
   it('keeps a group on the worker it was first given', () => {
     const pool = makeStickyPool(8);
     const first = (pool as any).workerIndexForChunk(0, 2, 1, 0, 1);
-    for (let ch = 0; ch < 20; ch++) (pool as any).workerIndexForChunk(0, ch, 0, 3, 0);
+    for (let cx = 0; cx < 20; cx++) (pool as any).workerIndexForChunk(0, cx, 0, 3, 0);
     expect((pool as any).workerIndexForChunk(0, 2, 1, 0, 1)).toBe(first);
   });
 
@@ -168,5 +175,20 @@ describe('ZarrWorkerPool — ?sticky=1 routing', () => {
     const pool = makeStickyPool(4);
     for (let cx = 0; cx < 12; cx++) (pool as any).workerIndexForChunk(0, cx, 0, 0, 0);
     expect((pool as any).groupsPerWorker).toEqual([3, 3, 3, 3]);
+  });
+
+  it('bounds the table: retires the least recently used groups and their counts, recent groups stay put', () => {
+    const pool = makeStickyPool(4);
+    (pool as any).maxStickyGroups = 8;
+    const recent = (pool as any).workerIndexForChunk(0, 0, 0, 0, 0);
+    for (let cx = 1; cx < 30; cx++) {
+      (pool as any).workerIndexForChunk(0, cx, 0, 0, 0);
+      expect((pool as any).workerIndexForChunk(0, 0, 0, 0, 0)).toBe(recent); // revisit keeps it recent
+    }
+    const table: Map<string, number> = (pool as any).groupWorker;
+    const counts: number[] = (pool as any).groupsPerWorker;
+    expect(table.size).toBe(8);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(8);
+    for (let w = 0; w < 4; w++) expect(counts[w]).toBe([...table.values()].filter(v => v === w).length);
   });
 });

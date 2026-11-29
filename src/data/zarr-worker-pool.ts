@@ -69,6 +69,7 @@ export class ZarrWorkerPool {
   private stickyRouting = false;
   private groupWorker = new Map<string, number>();
   private groupsPerWorker: number[] = [];
+  private maxStickyGroups = 4096;
 
   /** Maps request ID → worker index, for routing cancel messages */
   private requestToWorker = new Map<number, number>();
@@ -248,7 +249,11 @@ export class ZarrWorkerPool {
    *  shared implementation. `channelIndex` defaults to 0 for callers with no channel axis. */
   private workerIndexForChunk(lod: number, cx: number, cy: number, cz: number, channelIndex = 0): number {
     if (this.workers.length === 0) return -1;
-    if (this.stickyRouting) return this.stickyWorkerFor(`${lod}:${channelIndex}:${cx}/${cy}/${cz}`);
+    if (this.stickyRouting) {
+      // Keyed by the channel *chunk*, as the worker's chunk cache is: packed channels share one decoded chunk
+      const channelChunk = Math.floor(channelIndex / Math.max(1, this.lodParams?.[lod]?.channelChunkSize ?? 1));
+      return this.stickyWorkerFor(`${lod}:ch${channelChunk}:${cx}/${cy}/${cz}`);
+    }
     let h = (cx * 73856093) ^ (cy * 19349663) ^ (cz * 83492791) ^ ((lod + 1) * 2654435761) ^ (channelIndex * 2246822519);
     // Math.imul, not `*`: plain float64 multiply overflows MAX_SAFE_INTEGER and
     // loses low bits before `>>> 0`, collapsing most coords onto worker 0.
@@ -260,15 +265,23 @@ export class ZarrWorkerPool {
   }
 
   /** ?sticky=1: a new chunk group goes to the worker with the fewest groups, so up to
-   *  pool-size groups (e.g. one plane-chunk slab per channel) never share a cache. */
+   *  pool-size groups (e.g. one plane-chunk slab per channel) never share a cache. The
+   *  table keeps the most recently used groups; a retired group no longer counts. */
   private stickyWorkerFor(group: string): number {
     let w = this.groupWorker.get(group);
-    if (w === undefined) {
+    if (w !== undefined) {
+      this.groupWorker.delete(group); // refresh recency
+    } else {
+      if (this.groupWorker.size >= this.maxStickyGroups) {
+        const [oldest, owner] = this.groupWorker.entries().next().value!;
+        this.groupWorker.delete(oldest);
+        this.groupsPerWorker[owner]!--;
+      }
       w = 0;
       for (let i = 1; i < this.workers.length; i++) if (this.groupsPerWorker[i]! < this.groupsPerWorker[w]!) w = i;
-      this.groupWorker.set(group, w);
       this.groupsPerWorker[w]!++;
     }
+    this.groupWorker.set(group, w);
     return w;
   }
 

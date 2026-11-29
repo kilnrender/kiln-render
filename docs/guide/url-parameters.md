@@ -48,6 +48,6 @@ Not included in share links.
 | `benchSweep=1` | With `bench=1`: after the first convergence, orbits the camera once (`benchSweepMs`, default 6000) so eviction and the caches get exercised, then waits for convergence again and reports the bricks and bytes that took |
 | `capture=1` | Renders at full scale and sets `window.__kilnCapture` for `bun run capture <shot.json>`, which records shots (camera moves, timed setting changes, captions) to MP4 (see `scripts/capture.ts`) |
 | `rayguide=0` | Turns off [ray-guided brick selection](/architecture/streaming#ray-guided-selection), which is on by default |
-| `sticky=1` | Experimental worker routing for OME-Zarr: each chunk group (bricks whose footprint starts in the same chunk, per channel) stays on the worker it was first given, and new groups go to the worker with the fewest. Keeps plane-chunk slabs of different channels out of each other's chunk cache |
+| `sticky=1` | Experimental worker routing for OME-Zarr: each chunk group (bricks whose footprint starts in the same chunk, per channel chunk) stays on the worker it was first given, and new groups go to the worker with the fewest. The 4096 most recently used groups are kept. Keeps plane-chunk slabs of different channels out of each other's chunk cache |
 | `softreset=1` | Experimental fix for woodgrain while refining: brick commits keep part of the accumulated image and jitter is seeded per pixel ([details](/rendering/resolution-taa#jitter-and-accumulation)) |
 | `local=true` | Set by the viewer after opening a local directory; reopens it on reload |
