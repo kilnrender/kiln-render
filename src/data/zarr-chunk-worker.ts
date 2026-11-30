@@ -11,7 +11,7 @@ import zstd from 'numcodecs/zstd';
 import { TolerantFetchStore } from './tolerant-fetch-store.js';
 import { float32ToFloat16Bits, getUint16ToFloat16Lut } from '../utils/float16.js';
 import { SharedFetchRegistry } from './shared-fetch.js';
-import { computeBrickChunkFootprint, computeBrickCoreChunkRange, clampedLutEntry, chunkCoords, chunkLayout } from './chunk-math.js';
+import { computeBrickChunkFootprint, computeBrickCoreChunkRange, clampedLutEntry, chunkCoords, chunkLayout, estimateBrickChunkFanout, chunkCacheBudgetBytes } from './chunk-math.js';
 
 // Static codec imports — zarrita's dynamic imports fail in Vite dev workers.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -144,14 +144,13 @@ let refcountedAborts = false; // ?p4=1
 interface DecodedChunk { data: ArrayLike<number>; shape: number[]; stride: number[] }
 const chunkCache = new Map<string, DecodedChunk & { bytes: number }>();
 let cacheBytes = 0;
-let largestChunkBytes = 0;
-const MIN_CACHE_BYTES = 64 * 1024 * 1024;
-const MAX_CACHE_BYTES = 256 * 1024 * 1024;
+/** Largest decoded chunk seen per level */
+const largestChunkBytesByLod: number[] = [];
+/** Most chunks one brick footprint touches, per level (set at init). */
+let brickFanoutByLod: number[] = [];
 
-/** Per-worker decoded-chunk budget: at least 64 MB, 8 of the largest chunk seen, capped at 256 MB.
- *  Whole-plane sources re-fetch shared planes when this is too small (32 MB lost ~38% on zebrafish). */
 function cacheBudgetBytes(): number {
-  return Math.min(MAX_CACHE_BYTES, Math.max(MIN_CACHE_BYTES, 8 * largestChunkBytes));
+  return chunkCacheBudgetBytes(largestChunkBytesByLod, brickFanoutByLod);
 }
 
 // In-flight chunk fetch promises — coalesces concurrent requests for the same chunk
@@ -170,13 +169,14 @@ function fetchChunkShared(
   arr: ZarrArray<DataType, Readable>,
   coords: number[],
   key: string,
+  lod: number,
   signal?: AbortSignal,
 ): Promise<DecodedChunk> {
   return sharedFetches.run(
     key,
     (fetchSignal) => arr.getChunk(coords, { signal: fetchSignal, kilnTag: key } as RequestInit).then(chunk => {
       const entry = toDecodedChunk(chunk);
-      cacheSet(key, entry);
+      cacheSet(key, entry, lod);
       return entry;
     }),
     signal,
@@ -207,9 +207,9 @@ function estimateBytes(data: ArrayLike<number>): number {
   return data.length * (is16bit ? 2 : 1); // fallback estimate
 }
 
-function cacheSet(key: string, entry: DecodedChunk): void {
+function cacheSet(key: string, entry: DecodedChunk, lod: number): void {
   const bytes = estimateBytes(entry.data);
-  if (bytes > largestChunkBytes) largestChunkBytes = bytes;
+  if (bytes > (largestChunkBytesByLod[lod] ?? 0)) largestChunkBytesByLod[lod] = bytes;
   if (chunkCache.has(key)) {
     cacheBytes -= chunkCache.get(key)!.bytes;
     chunkCache.delete(key);
@@ -259,6 +259,7 @@ self.onmessage = (event: MessageEvent<ZarrWorkerRequest>) => {
         LOGICAL_SIZE = event.data.logicalBrickSize ?? 64;
         PHYSICAL_SIZE = event.data.physicalBrickSize ?? 66;
         lodParams = event.data.lodParams ?? [];
+        brickFanoutByLod = lodParams.map(p => estimateBrickChunkFanout(p, PHYSICAL_SIZE));
         is16bit = event.data.is16bit ?? false;
         targetFormat = event.data.targetFormat ?? 'r16unorm';
         isFloat32 = event.data.isFloat32 ?? false;
@@ -426,7 +427,7 @@ async function assembleBrick(
           if (refcountedAborts) {
             // ?p4=1 — see fetchChunkShared.
             fetchPromises.push(
-              fetchChunkShared(arr, coords, key, signal).then(entry => setChunkEntry(fi, entry)),
+              fetchChunkShared(arr, coords, key, lod, signal).then(entry => setChunkEntry(fi, entry)),
             );
           } else {
             // Control (?p4 off) — original in-flight dedup, unchanged. If
@@ -436,7 +437,7 @@ async function assembleBrick(
             if (!chunkPromise) {
               chunkPromise = arr.getChunk(coords, { signal, kilnTag: key } as RequestInit).then(chunk => {
                 const entry = toDecodedChunk(chunk);
-                cacheSet(key, entry);
+                cacheSet(key, entry, lod);
                 return entry;
               }).finally(() => {
                 inflightFetches.delete(key);
@@ -456,7 +457,7 @@ async function assembleBrick(
                 }
                 return arr.getChunk(coords, { signal, kilnTag: key } as RequestInit).then(chunk => {
                   const entry = toDecodedChunk(chunk);
-                  cacheSet(key, entry);
+                  cacheSet(key, entry, lod);
                   setChunkEntry(fi, entry);
                 });
               }
