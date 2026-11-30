@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-deploy-preview:
     runs-on: ubuntu-latest
@@ -18,7 +22,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -76,21 +80,3 @@ jobs:
           publish_dir: ./dist
           destination_dir: preview/${{ steps.sanitize.outputs.sanitized }}
           keep_files: true
-
-      - name: Comment PR with preview URL
-        uses: actions/github-script@v7
-        if: github.event_name == 'pull_request'
-        with:
-          script: |
-            const branchName = '${{ steps.sanitize.outputs.sanitized }}';
-            const repo = '${{ github.event.repository.name }}';
-            // Production repo is served at the custom apex domain root; others at github.io/<repo>/.
-            const previewUrl = repo === 'kiln-render'
-              ? `https://kilnrender.com/preview/${branchName}/`
-              : `https://${{ github.repository_owner }}.github.io/${repo}/preview/${branchName}/`;
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `🚀 Preview deployed to: ${previewUrl}`
-            });

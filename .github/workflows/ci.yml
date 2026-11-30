@@ -1,34 +1,71 @@
 name: CI
 
-# Type check + unit tests on every push and PR. publish-check.yml guards the
-# package shape separately; deploy*.yml publish the site.
+# Type check + unit tests, dependency audit and package shape, once per PR push and
+# once on main. deploy*.yml publish the site; visual.yml runs the GPU snapshot tests.
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # weekly audit, catches new advisories between pushes
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unit:
     name: Type check & unit tests
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
+      - run: bun install --frozen-lockfile
       - name: Type check
         run: bunx tsc --noEmit
-
       - name: Unit tests
         run: bunx vitest run
+
+  # GitHub's dependency graph doesn't read bun.lock, so Dependabot only sees the
+  # direct dependencies in package.json. bun audit checks the whole lockfile.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun audit
+
+  # Guards the published package: publint validates package.json/exports,
+  # are-the-types-wrong and the consumer check type-check the packed tarball as an
+  # installer sees it (caught the 0.4.0 and 0.6.0 type leaks).
+  publish-check:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Build library
+        run: bun run build:lib
+      - name: Validate package (publint)
+        run: bunx publint --pack bun
+      - name: Validate types against a consumer (are-the-types-wrong)
+        # ESM-only by design (exports has only "import"), so skip the CommonJS modes
+        run: bunx @arethetypeswrong/cli --pack . --profile esm-only
+      - name: Type-check the packed tarball as a consumer
+        # skipLibCheck off: catches dev-only imports and names removed by stripInternal
+        run: node scripts/check-consumer-types.mjs
