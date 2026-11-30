@@ -15,6 +15,10 @@ concurrency:
 jobs:
   build-and-deploy-preview:
     runs-on: ubuntu-latest
+    # Shows a "View deployment" link to the preview on the branch's pull request
+    environment:
+      name: preview
+      url: ${{ github.event.repository.name == 'kiln-render' && format('https://kilnrender.com/preview/{0}/', steps.sanitize.outputs.sanitized) || format('https://{0}.github.io/{1}/preview/{2}/', github.repository_owner, github.event.repository.name, steps.sanitize.outputs.sanitized) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
