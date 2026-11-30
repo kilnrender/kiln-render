@@ -1,0 +1,28 @@
+name: Preview link
+
+# Comments the branch preview's URL once on a new pull request. deploy-preview.yml
+# builds the preview on every push; the URL follows from the branch name, sanitized
+# the same way.
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    # Branches from forks don't get a preview
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.payload.pull_request.head.ref.replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase();
+            const { owner, repo } = context.repo;
+            // Production repo is served at the custom apex domain root; others at github.io/<repo>/
+            const url = repo === 'kiln-render'
+              ? `https://kilnrender.com/preview/${branch}/`
+              : `https://${owner}.github.io/${repo}/preview/${branch}/`;
+            await github.rest.issues.createComment({ owner, repo, issue_number: context.issue.number, body: `Preview: ${url}` });
