@@ -273,7 +273,7 @@ describe('validateZarrSupport — spatial layout', () => {
 
   it('rejects a 2-d channel image', () => {
     const reasons = validateZarrSupport(ms(['c', 'y', 'x']), [3, 512, 512], 'uint8');
-    expect(reasons.join()).toMatch(/3 spatial axes, found 2/);
+    expect(reasons.join()).toMatch(/This is a 2D image/);
   });
 
   it('accepts x, y, z order (webKnossos)', () => {
@@ -297,6 +297,6 @@ describe('validateZarrSupport — spatial layout', () => {
   });
 
   it('rejects arrays with fewer than 3 dimensions', () => {
-    expect(validateZarrSupport(ms(undefined), [512, 512], 'uint8').join()).toMatch(/at least 3/);
+    expect(validateZarrSupport(ms(undefined), [512, 512], 'uint8').join()).toMatch(/2 dimensions; Kiln renders 3D volumes/);
   });
 });

@@ -74,7 +74,7 @@ export class TolerantFetchStore implements AsyncReadable<RequestInit> {
           await delay(RETRY_DELAYS[attempt]!);
           continue;
         }
-        throw new Error(`Network error fetching ${key} after ${MAX_RETRIES + 1} attempts`);
+        throw new Error(`Could not reach ${href}: the network failed, or the server doesn't allow cross-origin requests (CORS)`);
       }
 
       // 403/404 are intentional "not found" (CloudFront OAI, missing chunks)

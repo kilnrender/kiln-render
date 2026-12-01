@@ -12,7 +12,7 @@ import type { TargetFormat } from './brick-convert.js';
 import type { VolumeMetadata, BrickData, BrickLoadResult, BrickStats, PipelineTimings } from './data-provider.js';
 import { UnsupportedDatasetError } from './data-provider.js';
 import { provisionalDataRange } from './value-types.js';
-import { extractMultiscales } from './zarr-validator.js';
+import { extractMultiscales, missingMultiscalesReason, openFailureReason } from './zarr-validator.js';
 import { RollingAvg } from './network-tracker.js';
 import { clampedLutEntry, computeBrickChunkFootprint, chunkCoords, chunkLayout } from './chunk-math.js';
 
@@ -39,7 +39,13 @@ export class LocalZarrDataProvider extends BaseZarrProvider {
     if (this.metadata) return this.metadata;
 
     const store = new FileSystemStore(this.dirHandle);
-    const rootGroup = await open(root(store), { kind: 'group' });
+    let rootGroup;
+    try {
+      rootGroup = await open(root(store), { kind: 'group' });
+    } catch (e) {
+      const reason = openFailureReason(e);
+      throw reason ? new UnsupportedDatasetError([reason]) : e;
+    }
 
     // Try root attrs first; fall back to bioformats2raw sub-group "0"
     let attrs = rootGroup.attrs as Record<string, unknown>;
@@ -62,7 +68,7 @@ export class LocalZarrDataProvider extends BaseZarrProvider {
       }
     }
     if (!ms) {
-      throw new UnsupportedDatasetError(['No OME-NGFF multiscales metadata found']);
+      throw new UnsupportedDatasetError([missingMultiscalesReason(attrs)]);
     }
 
     // Open arrays to read metadata
