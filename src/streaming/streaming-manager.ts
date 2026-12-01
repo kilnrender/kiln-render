@@ -999,15 +999,11 @@ export class StreamingManager {
       totalBytesDownloaded: networkStats.totalBytesDownloaded,
       bytesPerSecond: networkStats.recentBytesPerSecond,
       requestCount: networkStats.requestCount,
+      // Pass everything the provider reports; only upload time is measured here
       pipelineTimings: {
-        avgQueueMs: providerTimings.avgQueueMs,
-        avgFetchMs: providerTimings.avgFetchMs,
-        avgAssemblyMs: providerTimings.avgAssemblyMs,
+        ...providerTimings,
         avgUploadMs: this.uploadAvg.value,
         sampleCount: Math.max(providerTimings.sampleCount, this.uploadAvg.count),
-        chunkCacheHitRatio: providerTimings.chunkCacheHitRatio,
-        chunkBytes: providerTimings.chunkBytes,
-        borderOnlyBytes: providerTimings.borderOnlyBytes,
       },
       bricksDispatched: this.bricksDispatched,
       bricksCommitted: this.bricksCommitted,

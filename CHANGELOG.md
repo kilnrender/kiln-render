@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Datasets with plane chunks (z = 1) no longer refetch every plane for each brick. The worker chunk cache now holds all chunks one brick needs (66 planes), up to 256 MB per worker. Loading the finest level of a 1024 × 1024 × 128 test volume with 1024² planes downloads 213 MB instead of 6.6 GB.
+- The workers' chunk cache shows its real size in the memory stats (`?debug=1`, `?bench=1`, `getMemoryStats()`) instead of 0 MB.
 
 ## [0.6.1] - 2026-10-31
 
