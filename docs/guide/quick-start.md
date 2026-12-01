@@ -25,6 +25,20 @@ try {
 
 `KilnViewer.create()` sets up WebGPU and streaming and starts the render loop. It takes a URL (OME-Zarr or sharded binary) or a `DataProvider`.
 
+## Jupyter notebooks
+
+The Python package `kiln-render` shows Kiln in JupyterLab, VS Code and Google Colab. Render mode, colour map, contrast and camera can be set from Python. See [kiln-jupyter](https://github.com/kilnrender/kiln-jupyter) for all fields and an example notebook.
+
+```bash
+pip install kiln-render
+```
+
+```python
+import kiln_render as kiln
+
+kiln.view("https://ome-zarr-scivis.s3.us-east-1.amazonaws.com/v0.5/96x2/beechnut.ome.zarr")
+```
+
 ## Options
 
 All optional:

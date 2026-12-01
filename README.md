@@ -57,6 +57,20 @@ try {
 
 `KilnViewer.create()` initialises WebGPU, sets up streaming, and starts the render loop; it rejects with a descriptive error if WebGPU is unavailable (hence the `try/catch`). See the [Quick start](docs/guide/quick-start.md) for `ViewerOptions`, viewer properties, state serialisation, and cleanup.
 
+## Jupyter
+
+[kiln-jupyter](https://github.com/kilnrender/kiln-jupyter) shows Kiln in JupyterLab, VS Code and Google Colab:
+
+```bash
+pip install kiln-render
+```
+
+```python
+import kiln_render as kiln
+
+kiln.view("https://ome-zarr-scivis.s3.us-east-1.amazonaws.com/v0.5/96x2/beechnut.ome.zarr")
+```
+
 ## Features
 
 - **Out-of-core streaming** — Fixed VRAM footprint, SSE-based LOD selection, ray-guided brick selection, LRU brick cache
