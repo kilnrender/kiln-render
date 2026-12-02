@@ -75,4 +75,20 @@ describe('StreamingManager base load — failed bricks', () => {
     await vi.waitFor(() => { expect(sm.baseLodLoaded).toBe(true); });
     expect(sm.getStats().bricksFailed).toBe(0);
   });
+
+  it('passes the provider\'s chunk-cache stats through', async () => {
+    const provider = makeProvider(new Set());
+    provider.getPipelineTimings = () => ({
+      avgQueueMs: 1, avgFetchMs: 2, avgAssemblyMs: 3, avgUploadMs: 0, sampleCount: 4,
+      chunkCacheHitRatio: 0.5, chunkCacheBytes: 123, chunkCacheMaxBytes: 456,
+    });
+    const sm = new StreamingManager(
+      makeResources() as never, provider, metadata,
+      {} as GPUDevice, new DatasetConfig([128, 128, 128]) as never, vi.fn(),
+    );
+    const timings = sm.getStats().pipelineTimings;
+    expect(timings.chunkCacheBytes).toBe(123);
+    expect(timings.chunkCacheMaxBytes).toBe(456);
+    expect(timings.chunkCacheHitRatio).toBe(0.5);
+  });
 });
