@@ -70,11 +70,12 @@ export function extractMultiscales(attrs: Record<string, unknown>): MultiscalesE
 
 /** Assembly reads the volume from the last three array dims; reject layouts that do not match. */
 function validateSpatialLayout(axes: NormalizedAxis[], axesProvided: boolean, rank: number): string[] {
-  if (rank < 3) return [`Array has ${rank} dimensions — a volume needs at least 3`];
+  if (rank < 3) return [`The image has ${rank} dimensions; Kiln renders 3D volumes`];
   if (!axesProvided) return [];
   if (axes.length !== rank) return [`Axes metadata lists ${axes.length} axes but the array has ${rank} dimensions`];
 
   const spatial = axes.map((a, i) => ({ ...a, i })).filter(a => a.type === 'space');
+  if (spatial.length === 2) return ['This is a 2D image; Kiln renders 3D volumes with z, y and x axes'];
   if (spatial.length !== 3) return [`Expected 3 spatial axes, found ${spatial.length}`];
   if (spatial.some((a, k) => a.i !== rank - 3 + k)) return ['Spatial axes must be the last three array dimensions (…, z, y, x)'];
   return [];
@@ -86,6 +87,37 @@ export function spatialOrder(axes: NormalizedAxis[], rank: number): SpatialOrder
   const names = axes.length === rank ? axes.slice(-3).map(a => a.name.toLowerCase()) : [];
   const order = ['x', 'y', 'z'].map(n => names.indexOf(n));
   return order.every(i => i >= 0) ? order as SpatialOrder : ZYX;
+}
+
+/**
+ * Why a Zarr group without multiscales can't be opened, pointing to what can be:
+ * HCS plates and wells hold images one or two levels down.
+ */
+export function missingMultiscalesReason(attrs: Record<string, unknown> | undefined): string {
+  const meta = { ...attrs, ...(attrs?.['ome'] as Record<string, unknown> | undefined) } as {
+    plate?: { wells?: { path?: string }[] };
+    well?: { images?: { path?: string }[] };
+  };
+  if (meta.plate) {
+    const well = meta.plate.wells?.[0]?.path ?? 'A/1';
+    // Fields are listed in the well's own metadata; the well message names one.
+    return `This is an HCS plate. Kiln opens single images: add a well to the URL, for example /${well}, then one of its fields`;
+  }
+  if (meta.well) {
+    const field = meta.well.images?.[0]?.path ?? '0';
+    return `This is a well of an HCS plate. Kiln opens single images: add a field to the URL, for example /${field}`;
+  }
+  return 'No OME-NGFF multiscales metadata found';
+}
+
+/** A plain reason when opening the dataset root fails because it isn't an image, or null for other errors. */
+export function openFailureReason(e: unknown): string | null {
+  if (!(e instanceof Error)) return null;
+  if (e.name === 'NodeNotFoundError') return 'No Zarr dataset found at this location';
+  if (e.message.startsWith('Expected node of kind group, found array')) {
+    return 'This is a plain Zarr array without OME-Zarr image metadata';
+  }
+  return null;
 }
 
 /**
@@ -117,7 +149,14 @@ export function validateZarrSupport(
 /** Pre-validate a remote zarr URL (metadata only, no volume data fetched). */
 export async function preValidateRemoteZarr(url: string): Promise<string[]> {
   const store = new TolerantFetchStore(url.replace(/\/$/, ''));
-  const rootGroup = await open(root(store), { kind: 'group' });
+  let rootGroup;
+  try {
+    rootGroup = await open(root(store), { kind: 'group' });
+  } catch (e) {
+    const reason = openFailureReason(e);
+    if (reason) return [reason];
+    throw e;
+  }
   const attrs = rootGroup.attrs as Record<string, unknown>;
 
   // Try root attrs first; fall back to bioformats2raw sub-group "0"
@@ -135,7 +174,7 @@ export async function preValidateRemoteZarr(url: string): Promise<string[]> {
   }
 
   if (!ms) {
-    return ['No OME-NGFF multiscales metadata found'];
+    return [missingMultiscalesReason(attrs)];
   }
 
   const firstPath = ms.datasets[0]?.path;
@@ -152,7 +191,14 @@ export async function preValidateRemoteZarr(url: string): Promise<string[]> {
  */
 export async function preValidateLocalZarr(handle: FileSystemDirectoryHandle): Promise<string[]> {
   const store = new FileSystemStore(handle);
-  const rootGroup = await open(root(store), { kind: 'group' });
+  let rootGroup;
+  try {
+    rootGroup = await open(root(store), { kind: 'group' });
+  } catch (e) {
+    const reason = openFailureReason(e);
+    if (reason) return [reason];
+    throw e;
+  }
   const attrs = rootGroup.attrs as Record<string, unknown>;
 
   // Try root attrs first; fall back to bioformats2raw sub-group "0"
@@ -170,7 +216,7 @@ export async function preValidateLocalZarr(handle: FileSystemDirectoryHandle): P
   }
 
   if (!ms) {
-    return ['No OME-NGFF multiscales metadata found'];
+    return [missingMultiscalesReason(attrs)];
   }
 
   const firstPath = ms.datasets[0]?.path;

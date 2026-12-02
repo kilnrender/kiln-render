@@ -11,7 +11,7 @@ import { BaseZarrProvider, detectCompression, v3CompressionLabel } from './base-
 import type { OmeMultiscales } from './base-zarr-provider.js';
 import type { VolumeMetadata, BrickLoadResult, PipelineTimings } from './data-provider.js';
 import { UnsupportedDatasetError } from './data-provider.js';
-import { extractMultiscales } from './zarr-validator.js';
+import { extractMultiscales, missingMultiscalesReason, openFailureReason } from './zarr-validator.js';
 import { v2ToV3ArrayMetadata, compressionLabel } from './zarr-v2-metadata.js';
 import { provisionalDataRange } from './value-types.js';
 import type { ZarrV2ArrayJson } from './zarr-v2-metadata.js';
@@ -136,7 +136,13 @@ export class ZarrDataProvider extends BaseZarrProvider {
       this.zarrFormat = fast.format;
       if (fast.subGroupPath) this.groupUrl = `${this.url}/0`;
     } else {
-      const rootGroup = await open(root(store), { kind: 'group' });
+      let rootGroup;
+      try {
+        rootGroup = await open(root(store), { kind: 'group' });
+      } catch (e) {
+        const reason = openFailureReason(e);
+        throw reason ? new UnsupportedDatasetError([reason]) : e;
+      }
 
       // Parse OME multiscales — try root attrs first, then bioformats2raw sub-group "0"
       attrs = rootGroup.attrs as Record<string, unknown>;
@@ -160,7 +166,7 @@ export class ZarrDataProvider extends BaseZarrProvider {
         }
       }
       if (!ms) {
-        throw new UnsupportedDatasetError(['No OME-NGFF multiscales metadata found']);
+        throw new UnsupportedDatasetError([missingMultiscalesReason(attrs)]);
       }
 
       arrayPaths = ms.datasets.map((ds: any) => `${subGroupPath}${ds.path}`);

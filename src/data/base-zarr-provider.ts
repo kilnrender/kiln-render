@@ -19,7 +19,7 @@ import { resolveSourceSelection } from './source-selection.js';
 import { valueTypeFor } from './value-types.js';
 import { UnsupportedDatasetError } from './data-provider.js';
 import { NetworkTracker } from './network-tracker.js';
-import { extractMultiscales, normalizeAxes, spatialOrder, spatialUnit, validateZarrSupport } from './zarr-validator.js';
+import { extractMultiscales, missingMultiscalesReason, normalizeAxes, spatialOrder, spatialUnit, validateZarrSupport } from './zarr-validator.js';
 import { estimateBrickChunkFanout, computeBrickChunkFootprint, pickXyz } from './chunk-math.js';
 import type { SpatialOrder } from './chunk-math.js';
 import { buildPyramid } from '../core/pyramid.js';
@@ -300,7 +300,7 @@ export abstract class BaseZarrProvider implements DataProvider {
 
     const ms = extractMultiscales(attrs) as OmeMultiscales | null;
     if (!ms) {
-      throw new UnsupportedDatasetError(['No OME-NGFF multiscales metadata found']);
+      throw new UnsupportedDatasetError([missingMultiscalesReason(attrs)]);
     }
 
     const numScales = ms.datasets.length;

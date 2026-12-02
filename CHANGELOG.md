@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Video capture: `bun run capture <shot.json>` records a viewer URL to MP4: a turntable or camera path, timed setting changes (render mode, shading, clip planes, slices, channels, timepoints), captions and a stats line. Frames are either fully loaded, refining as the camera moves, or real time. The viewers expose it on `?capture=1`.
 - A scale bar in both viewers, bottom left of the main view, when the dataset's spatial axes have a unit (OME-Zarr `axes[].unit`). It shows a round length at the camera target and follows zoom and resizing. `VolumeMetadata.spatialUnit` carries the unit.
 
+### Changed
+- Plain error messages for datasets Kiln can't open as a volume. An HCS plate or well says which path to add to the URL to reach an image. A plain Zarr array, an empty location and a 2D image each say so. An unreachable server names the URL and mentions CORS, the usual cause.
+
 ### Fixed
 - Datasets with plane chunks (z = 1) no longer refetch every plane for each brick. The worker chunk cache now holds all chunks one brick needs (66 planes), up to 256 MB per worker. Loading the finest level of a 1024 × 1024 × 128 test volume with 1024² planes downloads 213 MB instead of 6.6 GB.
 - The workers' chunk cache shows its real size in the memory stats (`?debug=1`, `?bench=1`, `getMemoryStats()`) instead of 0 MB.
