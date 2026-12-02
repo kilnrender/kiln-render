@@ -72,6 +72,8 @@ import kiln_render as kiln
 kiln.view("https://ome-zarr-scivis.s3.us-east-1.amazonaws.com/v0.5/96x2/beechnut.ome.zarr")
 ```
 
+It also opens local folders and 3D NumPy arrays (`kiln.view(volume)`) when the kernel runs on your own computer.
+
 ## Features
 
 - **Out-of-core streaming** — Fixed VRAM footprint, SSE-based LOD selection, ray-guided brick selection, LRU brick cache
