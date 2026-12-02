@@ -100,7 +100,8 @@ export function missingMultiscalesReason(attrs: Record<string, unknown> | undefi
   };
   if (meta.plate) {
     const well = meta.plate.wells?.[0]?.path ?? 'A/1';
-    return `This is an HCS plate. Kiln opens single images: add a well and field to the URL, for example /${well}/0`;
+    // Fields are listed in the well's own metadata; the well message names one.
+    return `This is an HCS plate. Kiln opens single images: add a well to the URL, for example /${well}, then one of its fields`;
   }
   if (meta.well) {
     const field = meta.well.images?.[0]?.path ?? '0';

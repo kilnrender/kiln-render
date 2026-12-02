@@ -24,9 +24,9 @@ afterEach(() => {
 });
 
 describe('unsupported datasets', () => {
-  it('points from an HCS plate to a field of its first well', async () => {
+  it('points from an HCS plate to its first well', async () => {
     serve({ '/zarr.json': { zarr_format: 3, node_type: 'group', attributes: { ome: { version: '0.5', plate: { wells: [{ path: 'B/3' }] } } } } });
-    expect(await openError()).toBe('This is an HCS plate. Kiln opens single images: add a well and field to the URL, for example /B/3/0');
+    expect(await openError()).toBe('This is an HCS plate. Kiln opens single images: add a well to the URL, for example /B/3, then one of its fields');
   });
 
   it('points from a well to its first field', async () => {
@@ -58,11 +58,13 @@ describe('unsupported datasets', () => {
       .toEqual(['The image has 2 dimensions; Kiln renders 3D volumes']);
   });
 
-  it('names the URL and CORS when the server can\'t be reached', async () => {
+  it('names the URL, without its query, and CORS when the server can\'t be reached', async () => {
     vi.useFakeTimers();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
-    const result = new TolerantFetchStore(BASE).get('/zarr.json').then(() => '', (e: Error) => e.message);
+    const fetchMock = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = new TolerantFetchStore(`${BASE}?sig=secret`).get('/zarr.json').then(() => '', (e: Error) => e.message);
     await vi.runAllTimersAsync();
     expect(await result).toBe(`Could not reach ${BASE}/zarr.json: the network failed, or the server doesn't allow cross-origin requests (CORS)`);
+    expect(fetchMock).toHaveBeenCalledWith(`${BASE}/zarr.json?sig=secret`, expect.anything());
   });
 });
