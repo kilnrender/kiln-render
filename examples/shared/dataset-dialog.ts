@@ -141,8 +141,8 @@ export function mountDatasetDialog(opts: DatasetDialogOptions): void {
             showDialogError(reasons);
             return;
           }
-        } catch (_) {
-          showDialogError(['Could not reach dataset — check the URL is correct and publicly accessible']);
+        } catch (e) {
+          showDialogError([e instanceof Error ? e.message : 'Could not reach dataset — check the URL is correct and publicly accessible']);
           return;
         } finally {
           remoteLoadBtn.disabled = false;
