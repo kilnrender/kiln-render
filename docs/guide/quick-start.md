@@ -27,7 +27,7 @@ try {
 
 ## Jupyter notebooks
 
-The Python package `kiln-render` shows Kiln in JupyterLab, VS Code and Google Colab. Render mode, colour map, contrast and camera can be set from Python. See [kiln-jupyter](https://github.com/kilnrender/kiln-jupyter) for all fields and an example notebook.
+The Python package `kiln-render` shows Kiln in JupyterLab, VS Code and Google Colab. Render mode, colour map, contrast and camera can be set from Python. Besides URLs, it opens local folders and 3D NumPy arrays (`kiln.view(volume)`) when the kernel runs on your own computer. See [kiln-jupyter](https://github.com/kilnrender/kiln-jupyter) for all fields and an example notebook.
 
 ```bash
 pip install kiln-render
