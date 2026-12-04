@@ -79,6 +79,8 @@ export class Renderer {
 
   // Jitter: randomize ray start position per frame to dither brick seams
   enableJitter = true;
+  // Jitter also offsets the data lookups by a sub-voxel amount (`?voxeljitter=0` turns it off)
+  voxelJitter = false;
 
   // TAA: accumulate jittered frames for temporal anti-aliasing
   enableTAA = true;
@@ -491,9 +493,10 @@ export class Renderer {
     this.onDirty?.();
   }
 
-  /** Jitter uniform: 0 = off, 1 = per-pixel offsets that move on each frame (see rayJitter). */
+  /** Jitter uniform bits: 1 = sample offset along the ray (rayJitter), 2 = sub-voxel offset of the data lookups (voxelJitter). */
   get jitterMode(): number {
-    return this.enableJitter && this.enableTAA ? 1 : 0;
+    if (!this.enableJitter || !this.enableTAA) return 0;
+    return this.voxelJitter ? 3 : 1;
   }
 
   /** Whether the image is stable (no further rendering will change the output) */

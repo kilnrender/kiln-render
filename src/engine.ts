@@ -180,6 +180,8 @@ interface GpuSetup {
   atlasBudgetBytes?: number;
   /** Ray-guided brick selection; on by default, `?rayguide=0` turns it off */
   rayGuided: boolean;
+  /** Sub-voxel jitter of the data lookups; on by default, `?voxeljitter=0` turns it off */
+  voxelJitter: boolean;
   /** Label pool and entries, shared by every renderer and kept across atlas rebuilds */
   labels: LabelGpu;
 }
@@ -355,6 +357,7 @@ export class KilnEngine {
     const gpu: GpuSetup = {
       outputFormat: format, textureFormat, bitDepth: effectiveBitDepth, atlasBudgetBytes: options.atlasBudgetBytes,
       rayGuided: !isFlagDisabled('rayguide'),
+      voxelJitter: !isFlagDisabled('voxeljitter'),
       labels: new LabelGpu(device, options.labelBudgetBytes ?? DEFAULT_LABEL_BUDGET_BYTES),
     };
     const { resources, renderer } = KilnEngine.buildGpu(device, metadata, config, gpu);
@@ -495,6 +498,7 @@ export class KilnEngine {
     device: GPUDevice, metadata: VolumeMetadata, config: DatasetConfig, gpu: GpuSetup, resources: VolumeResources,
   ): Renderer {
     const renderer = new Renderer(device, gpu.outputFormat, resources, config, gpu.labels, gpu.rayGuided);
+    renderer.voxelJitter = gpu.voxelJitter;
     // uint16 on r16float is stored as value - offset; map texels back to value / 65535
     if (gpu.textureFormat === 'r16float' && !metadata.isFloat) {
       renderer.texelScale = 65535;

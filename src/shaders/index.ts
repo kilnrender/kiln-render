@@ -81,6 +81,20 @@ fn rayJitter() -> f32 {
     return fract(rand(pixelSeed) + golden);
 }
 
+// Sub-voxel offset of the data lookups, in level voxels, in [-0.5, 0.5)³. Trilinear
+// interpolation draws a sharp edge brighter or darker depending on where it sits between
+// voxel centres, so a surface shows contour rings wherever it crosses voxel planes. Moving
+// the voxel grid against the surface by a different fraction each frame averages that
+// out. Per-pixel start, moved on along the R3 sequence (Roberts 2018) each frame, so the
+// offsets of the accumulated frames spread evenly over the voxel.
+fn voxelJitter() -> vec3f {
+    let n = uniforms.frameIndex;
+    let start = vec3f(f32(hash(pixelSeed ^ 0x9e3779b9u)), f32(hash(pixelSeed ^ 0x7f4a7c15u)),
+                      f32(hash(pixelSeed ^ 0x85ebca6bu))) / 4294967296.0;
+    let step = vec3u(n * 3518319153u, n * 2882110345u, n * 2360945575u) >> vec3u(8u);
+    return fract(start + vec3f(step) / 16777216.0) - 0.5;
+}
+
 ${labelMarchWGSL}
 ${dvrWGSL}
 ${mipWGSL}
