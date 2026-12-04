@@ -34,6 +34,8 @@ export class StatsPanel {
   private stripDot: HTMLElement | null = null;
   private stripStreamText: HTMLElement | null = null;
   private stripDatasetText: HTMLElement | null = null;
+  /** Middle of the status bar, for controls that stay reachable with the sidebar closed (time) */
+  readonly statusCenter = document.createElement('div');
 
   /** `debugContainer` hosts the full diagnostics panel — hidden until a debug trigger fires. */
   constructor(debugContainer: HTMLElement) {
@@ -114,6 +116,10 @@ export class StatsPanel {
         <span class="status-dataset-text"></span>
       </div>
     `;
+    this.statusCenter.className = 'status-strip-center';
+    // Clicks on its controls don't open the diagnostics like the rest of the strip
+    this.statusCenter.addEventListener('click', (e) => e.stopPropagation());
+    strip.querySelector('.status-strip-left')!.after(this.statusCenter);
     document.body.appendChild(strip);
     strip.addEventListener('click', () => this.setDebugVisible(!this.debugVisible));
 

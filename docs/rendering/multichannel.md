@@ -19,8 +19,8 @@ The sharded binary format is single-channel only.
 By default the first four channels and timepoint 0 are shown.
 
 **In the viewer:**
-- Each channel name in the Controls panel is a picker: choose another source channel, or **Remove from view**. Picking a channel that is already shown swaps the two. **+ Add channel** adds a slot.
-- Datasets with a time axis get a **Time** card: scrubber, step buttons, `,` / `.` (Shift: ±10).
+- Each channel name in the **Render** tab is a picker: choose another source channel, or **Remove from view**. Picking a channel that is already shown swaps the two. **+ Add channel** adds a slot.
+- Datasets with a time axis get a **Time** scrubber in the status bar, with step buttons, `,` / `.` (Shift: ±10).
 - Changes apply in place. Camera and display settings are kept, and channels or timepoints already loaded come from cache. A slot whose channel changes takes that channel's OMERO colour, window and visibility.
 - Selecting one channel switches to the single-channel viewer, and vice versa.
 - The UI counts timepoints from 1; the API and URL count from 0. There is no playback or prefetching.

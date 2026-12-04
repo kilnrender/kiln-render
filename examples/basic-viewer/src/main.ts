@@ -232,7 +232,7 @@ async function main() {
   // Video capture hook for scripts/capture.ts — no-op unless ?capture=1
   maybeInstallCapture(viewer);
 
-  // Front, side and top panes around the 3D view: ?layout=quad, the top-bar button or Q
+  // Front, side and top panes around the 3D view: ?layout=quad, the grid button under the gizmo or Q
   const quad = mountQuadLayout(viewer, canvas, { modes: urlParams.paneModes, active: urlParams.quad, embed: IS_EMBED });
 
   // ── UI (skipped in embed mode — rendering + camera interaction only) ───────
@@ -245,9 +245,9 @@ async function main() {
     ui.syncFromState();
 
     const toast = mountToast();
-    // Label layers (segmentations) for datasets that can have them, in a panel below Controls
+    // Label layers (segmentations) for datasets that can have them, in their own sidebar tab
     if (viewer.engine.dataProvider.labelLocation) {
-      mountLabelsPanel(viewer, ui.dock, { notify: (message) => toast.show(message, 4000) });
+      mountLabelsPanel(viewer, ui.sidebar, { notify: (message) => toast.show(message, 4000) });
     }
     const takeScreenshot = setupScreenshotButton(viewer, toast);
     const gizmo = mountOrientationGizmo(viewer);

@@ -1,11 +1,12 @@
 /**
- * Labels panel: the dataset's label images (segmentations) as layers, one card each with its
+ * Labels tab: the dataset's label images (segmentations) as layers, one card each with its
  * colour, name, visibility and opacity. Layers are added from the dataset's `labels` group or
- * from a URL.
+ * from a URL. The tab's icon counts the layers shown.
  */
 import type { KilnViewer, LabelLayer } from 'kiln-render';
 import { MAX_LABEL_LAYERS } from 'kiln-render';
-import { createColorSwatch, createPanel, createSlider, createToggle } from './controls/widgets.js';
+import { createColorSwatch, createSlider, createToggle } from './controls/widgets.js';
+import { SIDEBAR_ICONS, type Sidebar } from './sidebar.js';
 
 const isUrl = (s: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
 
@@ -21,14 +22,11 @@ export interface LabelsPanelOptions {
   notify?: (message: string) => void;
 }
 
-/** Mount the panel into `dock` (the column of panels on the left). */
-export function mountLabelsPanel(viewer: KilnViewer, dock: HTMLElement, options: LabelsPanelOptions = {}): LabelsPanel {
+/** Add the Labels tab to the sidebar, after Render. */
+export function mountLabelsPanel(viewer: KilnViewer, sidebar: Sidebar, options: LabelsPanelOptions = {}): LabelsPanel {
   const labels = viewer.labels;
-  const { el: panelEl, body, setCollapsed } = createPanel('Labels', {
-    defaultCollapsed: labels.available.length === 0 && labels.layers.length === 0 ? true : undefined,
-  });
-  panelEl.classList.add('lbl-panel');
-  dock.appendChild(panelEl);
+  const tab = sidebar.addTab({ id: 'labels', title: 'Labels', icon: SIDEBAR_ICONS.labels, order: 10 });
+  const body = tab.body;
 
   const list = document.createElement('div');
   list.className = 'lbl-layers';
@@ -46,6 +44,7 @@ export function mountLabelsPanel(viewer: KilnViewer, dock: HTMLElement, options:
   const render = () => {
     list.replaceChildren(...labels.layers.map(layerCard));
     renderAdd();
+    tab.setBadge(labels.layers.filter(l => l.visible).length);
   };
 
   /** Colour, name, visibility and remove in one row; opacity below. */
@@ -80,6 +79,7 @@ export function mountLabelsPanel(viewer: KilnViewer, dock: HTMLElement, options:
           return;
         }
         card.classList.toggle('off', !v);
+        tab.setBadge(labels.layers.filter(l => l.visible).length);
         changed();
       },
     });
@@ -169,7 +169,6 @@ export function mountLabelsPanel(viewer: KilnViewer, dock: HTMLElement, options:
     const shown = labels.shown.length;
     labels.add(source, { visible: shown < MAX_LABEL_LAYERS }).then(() => {
       urlMode = false;
-      setCollapsed(false);
       changed();
       render();
     }, (e) => {

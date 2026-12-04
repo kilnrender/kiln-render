@@ -15,9 +15,7 @@ import type { KilnViewer } from 'kiln-render';
 import { StatsPanel } from '../../../shared/stats-panel.js';
 import { trackRenderMode } from '../../../shared/analytics.js';
 import {
-  createPanel,
   createSwapRegion,
-  createCollapsible,
   createToggle,
   createSlider,
   createRangeSlider,
@@ -31,6 +29,7 @@ import { toRawValue, formatRawValue, isIntegerDtype, type ValueSpace } from '../
 import { mountColorbar, type Colorbar } from '../../../shared/colorbar.js';
 import { createTimeSlider, sourceChannelOptions } from '../../../shared/source-controls.js';
 import type { ApplySelection, TimeSlider } from '../../../shared/source-controls.js';
+import { mountSidebar, SIDEBAR_ICONS, type Sidebar } from '../../../shared/sidebar.js';
 
 /** Only 'dvr' | 'mip' | 'iso' | 'slice' are selectable via the Mode segmented control — 'lod'/'slice-lod' are debug visualizations, relocated to the "LOD Levels" Advanced toggle (applied on top of the base mode). */
 type BaseRenderMode = 'dvr' | 'mip' | 'iso' | 'slice';
@@ -105,8 +104,8 @@ export class VolumeUI {
   applySelection?: ApplySelection;
   /** Set by the app to reorient the quad layout's axis panes. */
   onUpAxisChanged?: () => void;
-  /** Column of panels on the left; more panels (Labels) can be added below Controls. */
-  readonly dock: HTMLElement;
+  /** Tool rail and sheet on the left; more tools (Labels) add their own tab. */
+  readonly sidebar: Sidebar;
 
   constructor(viewer: KilnViewer) {
     this.viewer = viewer;
@@ -132,10 +131,7 @@ export class VolumeUI {
     this.params.windowWidth = this.renderer.windowWidth;
     this.params.renderScale = this.renderer.renderScale;
 
-    const controlsContainer = document.createElement('div');
-    controlsContainer.className = 'ctl-dock';
-    document.body.appendChild(controlsContainer);
-    this.dock = controlsContainer;
+    this.sidebar = mountSidebar();
 
     const statsContainer = document.createElement('div');
     statsContainer.style.cssText = 'position: fixed; right: 8px; bottom: calc(36px + env(safe-area-inset-bottom, 0px)); z-index: 1000;';
@@ -148,7 +144,7 @@ export class VolumeUI {
     this.tfCanvas.height = 80;
     this.tfCanvas.className = 'ctl-tf-canvas';
 
-    this.buildPanel(controlsContainer);
+    this.buildPanel();
     this.setupTFCanvasEvents();
     this.updateTFPreview();
     this.updateVisibility();
@@ -176,7 +172,7 @@ export class VolumeUI {
     this.timeSlider?.step(delta);
   }
 
-  /** Source channel picker and time scrubber, for datasets that offer a choice. */
+  /** Source channel picker (Render tab) and time scrubber (status bar), for datasets that offer a choice. */
   private buildSourceRows(body: HTMLElement): void {
     const meta = this.viewer.metadata;
     if ((meta.sourceChannelCount ?? 1) > 1 && meta.sourceChannels) {
@@ -198,7 +194,7 @@ export class VolumeUI {
     this.timeSlider = createTimeSlider(meta, (timepoint) => {
       this.applySelection?.({ sourceChannels: meta.sourceChannels ?? [0], timepoint });
     });
-    if (this.timeSlider) body.appendChild(this.timeSlider.el);
+    if (this.timeSlider) this.stats.statusCenter.appendChild(this.timeSlider.el);
   }
 
   /** Decompose a (possibly debug) renderer mode into { base mode, showLodLevels }. */
@@ -234,9 +230,9 @@ export class VolumeUI {
     trackRenderMode(mode);
   }
 
-  private buildPanel(container: HTMLElement): void {
-    const { el: panelEl, body } = createPanel('Controls', { defaultCollapsed: true });
-    container.appendChild(panelEl);
+  /** Render, Scene and Settings tabs; Labels adds its own (labels-panel.ts). */
+  private buildPanel(): void {
+    const body = this.sidebar.addTab({ id: 'render', title: 'Render', icon: SIDEBAR_ICONS.render, order: 0 }).body;
 
     // --- Mode segmented control ---
     this.modeControl = createSegmentedControl({
@@ -259,9 +255,8 @@ export class VolumeUI {
     body.appendChild(this.modeSwap.el);
     this.buildModeOptionsWidgets();
 
-    // --- Scene section (mode-independent, collapsible, open by default) ---
-    const { el: sceneEl, body: sceneSection } = createCollapsible('Scene', true);
-    body.appendChild(sceneEl);
+    // --- Scene: orientation, overlays and the clip box (mode-independent) ---
+    const sceneSection = this.sidebar.addTab({ id: 'scene', title: 'Scene', icon: SIDEBAR_ICONS.scene, order: 20 }).body;
 
     this.upAxisSelect = createSelect({
       label: 'Up Axis',
@@ -330,9 +325,8 @@ export class VolumeUI {
     this.clipSection.appendChild(clipY.el);
     this.clipSection.appendChild(clipZ.el);
 
-    // --- Advanced (collapsed by default) ---
-    const { el: advancedEl, body: advancedBody } = createCollapsible('Advanced', false);
-    body.appendChild(advancedEl);
+    // --- Settings: rendering quality and debug views ---
+    const advancedBody = this.sidebar.addTab({ id: 'settings', title: 'Settings', icon: SIDEBAR_ICONS.settings, order: 0, bottom: true }).body;
 
     this.renderScaleSlider = createSlider({
       label: 'Render Scale', min: 0.25, max: 1.0, step: 0.25, value: this.params.renderScale,

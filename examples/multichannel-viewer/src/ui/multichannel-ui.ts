@@ -10,9 +10,7 @@ import type { VolumeMetadata } from "@kiln/data/data-provider.js";
 import type { KilnViewer, VolumeRenderMode } from "kiln-render";
 import { StatsPanel } from "../../../shared/stats-panel.js";
 import {
-  createPanel,
   createSwapRegion,
-  createCollapsible,
   createToggle,
   createSlider,
   createRangeSlider,
@@ -28,6 +26,7 @@ import { percentileWindow, windowDomain, AUTO_CONTRAST_BINS } from "../../../sha
 import { toRawValue, formatRawValue, isIntegerDtype, type ValueSpace } from "../../../shared/data-values.js";
 import { createTimeSlider, createChannelPicker, withSlotSource, firstUnusedSource } from "../../../shared/source-controls.js";
 import type { ApplySelection, TimeSlider } from "../../../shared/source-controls.js";
+import { mountSidebar, SIDEBAR_ICONS, type Sidebar } from "../../../shared/sidebar.js";
 
 /** Only 'dvr' | 'mip' | 'slice' are selectable via the Mode segmented control — 'slice-lod' is a debug visualization, relocated to the "LOD Levels" Advanced toggle (applied on top of the base mode). */
 type BaseRenderMode = "dvr" | "mip" | "slice";
@@ -110,8 +109,8 @@ export class MultichannelUI {
   private timeSlider: TimeSlider | null = null;
   /** Set by the app: applies a source selection in place or opens the other viewer. */
   applySelection?: ApplySelection;
-  /** Column of panels on the left; more panels (Labels) can be added below Controls. */
-  readonly dock: HTMLElement;
+  /** Tool rail and sheet on the left; more tools (Labels) add their own tab. */
+  readonly sidebar: Sidebar;
   private upAxisSelect!: ReturnType<typeof createSelect>;
   private wireframeToggle!: ReturnType<typeof createToggle>;
   private axesToggle!: ReturnType<typeof createToggle>;
@@ -143,11 +142,8 @@ export class MultichannelUI {
 
     this.syncChannelParams(initialChannels);
 
-    // Controls pane — top-left, below top bar
-    const controlsContainer = document.createElement("div");
-    controlsContainer.className = "ctl-dock";
-    document.body.appendChild(controlsContainer);
-    this.dock = controlsContainer;
+    // Tool rail and sheet — top-left, below top bar
+    this.sidebar = mountSidebar();
 
     // Stats pane — bottom-left
     const statsContainer = document.createElement("div");
@@ -156,7 +152,7 @@ export class MultichannelUI {
     document.body.appendChild(statsContainer);
     this.stats = new StatsPanel(statsContainer);
 
-    this.buildPanel(controlsContainer);
+    this.buildPanel();
     this.initStreaming(viewer.streamingManager, viewer.metadata);
   }
 
@@ -266,9 +262,9 @@ export class MultichannelUI {
     trackRenderMode(mode);
   }
 
-  private buildPanel(container: HTMLElement): void {
-    const { el: panelEl, body } = createPanel("Controls", { defaultCollapsed: true });
-    container.appendChild(panelEl);
+  /** Render, Scene and Settings tabs; Labels adds its own (labels-panel.ts). */
+  private buildPanel(): void {
+    const body = this.sidebar.addTab({ id: "render", title: "Render", icon: SIDEBAR_ICONS.render, order: 0 }).body;
 
     this.modeControl = createSegmentedControl({
       options: [
@@ -281,24 +277,20 @@ export class MultichannelUI {
     });
     body.appendChild(this.modeControl.el);
 
-    // Time scrubber: mode-independent, directly above the channel rack it changes.
+    // Time scrubber: in the status bar, reachable with the sidebar closed
     this.timeSlider = createTimeSlider(this.viewer.metadata, (timepoint) => {
       const meta = this.viewer.metadata;
       this.applySelection?.({ sourceChannels: meta.sourceChannels ?? [0], timepoint });
     });
-    if (this.timeSlider) body.appendChild(this.timeSlider.el);
+    if (this.timeSlider) this.stats.statusCenter.appendChild(this.timeSlider.el);
 
     this.modeSwap = createSwapRegion();
     body.appendChild(this.modeSwap.el);
     this.buildChannelRack();
     this.buildSliceRows();
 
-    // --- Scene section (collapsible, open by default) ---
-    const { el: sceneEl, body: sceneSection } = createCollapsible(
-      "Scene",
-      true,
-    );
-    body.appendChild(sceneEl);
+    // --- Scene: orientation and overlays ---
+    const sceneSection = this.sidebar.addTab({ id: "scene", title: "Scene", icon: SIDEBAR_ICONS.scene, order: 20 }).body;
 
     this.upAxisSelect = createSelect({
       label: "Up Axis",
@@ -338,12 +330,8 @@ export class MultichannelUI {
     });
     sceneSection.appendChild(this.axesToggle.el);
 
-    // --- Advanced (collapsed by default) ---
-    const { el: advancedEl, body: advancedBody } = createCollapsible(
-      "Advanced",
-      false,
-    );
-    body.appendChild(advancedEl);
+    // --- Settings: rendering quality and debug views ---
+    const advancedBody = this.sidebar.addTab({ id: "settings", title: "Settings", icon: SIDEBAR_ICONS.settings, order: 0, bottom: true }).body;
 
     this.renderScaleSlider = createSlider({
       label: "Render Scale",

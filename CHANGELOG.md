@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A scale bar in both viewers, bottom left of the main view, when the dataset's spatial axes have a unit (OME-Zarr `axes[].unit`). It shows a round length at the camera target and follows zoom and resizing. `VolumeMetadata.spatialUnit` carries the unit.
 
 ### Changed
+- The viewers' controls live in a sidebar: a rail of tool icons (**Render**, **Labels**, **Scene**, **Settings**) opens one sheet at a time, so panels no longer stack up over the data. The time scrubber moved to the status bar, where it stays reachable with the sidebar closed, and the quad-view button sits under the orientation gizmo.
 - Plain error messages for datasets Kiln can't open as a volume. An HCS plate or well says which path to add to the URL to reach an image. A plain Zarr array, an empty location and a 2D image each say so. An unreachable server names the URL and mentions CORS, the usual cause.
 
 ### Fixed

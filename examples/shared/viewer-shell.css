@@ -155,6 +155,22 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+/* Controls that stay reachable with the sidebar closed (the time scrubber), centred */
+.status-strip-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  cursor: default;
+}
+
+.status-strip-center:empty {
+  display: none;
+}
+
 .status-dot {
   width: 6px;
   height: 6px;

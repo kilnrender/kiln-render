@@ -666,31 +666,33 @@
 
 /* --- Time card: same strip as a channel so the stack reads as one list ---
    [Time ………… 14 / 18] on top, [‹][scrubber][›] below. */
+/* Time scrubber in the status bar: Time ‹ [────●────] › 4 / 18 */
 .ctl-time-row {
-  background: rgba(255, 255, 255, 0.035);
-  border-radius: var(--radius);
-  padding: 5px 8px 3px;
-  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
 }
 
 .ctl-time-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 0;
-  font-size: 12px;
+  display: contents;
+}
+
+.ctl-time-head .ctl-row-label {
+  color: var(--text-dim);
 }
 
 .ctl-time-head .ctl-slider-value {
+  order: 1;
   flex: 0 0 auto;
+  min-width: 7ch;
 }
 
 .ctl-time-scrub {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding-top: 1px;
+  width: min(240px, 30vw);
 }
 
 .ctl-time-step {
@@ -865,22 +867,122 @@
 
 /* --- Left dock: the column of panels (Controls, Labels) below the top bar ---
    Panels share its height; each scrolls on its own when both are open. */
-.ctl-dock {
+/* --- Sidebar: a rail of tool icons and one sheet beside it (sidebar.ts) --- */
+
+.ctl-sidebar {
   position: fixed;
   left: 8px;
   top: 44px;
   z-index: 1000;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 6px;
   max-height: calc(100vh - 44px - 36px - 16px);
   max-height: calc(100dvh - 44px - 36px - 16px);
 }
 
-.ctl-dock > .ctl-panel {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: none;
+.ctl-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-lg, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.ctl-rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ctl-rail-bottom:not(:empty) {
+  padding-top: 8px;
+  border-top: 1px solid var(--stroke);
+}
+
+.ctl-rail-bottom:empty {
+  display: none;
+}
+
+.ctl-rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ctl-rail-btn:hover {
+  background: rgba(187, 188, 196, 0.08);
+  color: var(--text);
+}
+
+.ctl-rail-btn:focus {
+  outline: none;
+}
+
+.ctl-rail-btn:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+.ctl-rail-btn[aria-expanded="true"] {
+  background: rgba(47, 129, 247, 0.16);
+  color: var(--accent);
+}
+
+.ctl-rail-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Count in the lower right corner, ringed so it reads over the icon */
+.ctl-rail-badge {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px #232326;
+  color: #fff;
+  font: 600 8px/12px system-ui, -apple-system, sans-serif;
+  text-align: center;
+}
+
+.ctl-sheet[hidden] {
+  display: none;
+}
+
+.ctl-sheet-title {
+  padding: 9px 12px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.ctl-sheet > .ctl-panel-body[hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .ctl-sheet {
+    width: calc(100vw - 16px - 42px - 6px);
+  }
 }
 
 /* --- Labels panel: one card per label layer --- */
