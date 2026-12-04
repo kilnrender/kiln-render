@@ -10,19 +10,15 @@ Overlays (wireframe, axis) and their depth buffer stay at full resolution.
 
 Fixed sample positions produce banding where surfaces align with sample planes. Kiln turns the banding into noise and then averages it away:
 
-- **Jitter:** each ray's first sample is offset by a random fraction of a step, seeded with the frame index. The offset is applied at the first loaded brick, and after skipped bricks the samples advance by whole steps, so the pattern stays consistent along the ray.
+- **Jitter:** each ray's first sample is offset by a fraction of a step. The fraction starts at a random value per pixel, so neighbouring rays sample at unrelated depths, and each frame moves it on by 1/φ (golden ratio). The offsets of the frames accumulated so far then cover the step evenly, so a few frames already average out what independent random offsets need many frames for. The offset is applied at the first loaded brick, and after skipped bricks the samples advance by whole steps, so the pattern stays consistent along the ray.
 
   ```wgsl
-  let jitterFrac = rand(rayToSeed(rayDir) + uniforms.frameIndex);
+  let jitterFrac = fract(rand(pixelSeed) + frameIndex / φ);
   tSample = t + jitterFrac * brick.stepSize; // at the first valid brick
   ```
 
 - **Accumulation:** a compute pass averages each new frame into a history texture (ping-pong pair) with `weight = 1 / (frameCount + 1)`. After 64 frames the image counts as converged and rendering stops until something changes.
 
-Accumulation restarts when:
+Accumulation restarts when the camera moves or a render setting changes (mode, transfer function, window, threshold, …).
 
-- the camera moves
-- a render setting changes (mode, transfer function, window, threshold, …)
-- streamed bricks are committed, debounced to 100 ms after the last commit and at most 250 ms after the first, so a burst of bricks restarts it once
-
-Each restart drops back to a single jittered frame, which shows the sampling steps as woodgrain while bricks keep arriving. With `?softreset=1` (experimental) a commit keeps the history weighted as four frames instead, so new bricks blend in over a few frames, and the jitter is hashed from pixel and frame rather than seeded by ray direction, which is identical for parallel rays.
+Streamed bricks don't restart it. A commit, debounced to 100 ms after the last one and at most 250 ms after the first, keeps the history weighted as four frames, so new bricks blend in over a few frames instead of the image dropping back to one jittered frame while bricks keep arriving.

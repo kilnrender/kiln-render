@@ -68,18 +68,31 @@ function buildSharedCode(atlasSize: number): string {
 
 // Mode dispatch function (calls appropriate render mode)
 const modeDispatch = /* wgsl */ `
-// Seed the ray's jitter; set in main()
-var<private> raySeed: u32;
+// Seed the ray's jitter: the pixel; set in main()
 var<private> pixelSeed: u32;
 
-// Fraction of a step that offsets the ray's first sample. Mode 2 (?softreset=1) hashes
-// pixel and frame. Mode 1 seeds by quantised ray direction, which is identical for
-// parallel rays and repeats along screen lines (orthographic rays use the pixel).
+// Fraction of a step that offsets the ray's first sample: a random start per pixel, so
+// neighbouring rays sample at unrelated depths, moved on by 1/φ each frame. The offsets of
+// the frames accumulated so far then cover the step evenly, so a few frames already average
+// out the sampling steps (woodgrain), where independent random offsets need many.
 fn rayJitter() -> f32 {
-    if (uniforms.jitter == 2u) {
-        return rand(hash(pixelSeed ^ hash(uniforms.frameIndex)));
-    }
-    return rand(raySeed + uniforms.frameIndex);
+    // frameIndex / φ mod 1, exact in integers: 2654435769 = 2³² / φ
+    let golden = f32((uniforms.frameIndex * 2654435769u) >> 8u) / 16777216.0;
+    return fract(rand(pixelSeed) + golden);
+}
+
+// Sub-voxel offset of the data lookups, in level voxels, in [-0.5, 0.5)³. Trilinear
+// interpolation draws a sharp edge brighter or darker depending on where it sits between
+// voxel centres, so a surface shows contour rings wherever it crosses voxel planes. Moving
+// the voxel grid against the surface by a different fraction each frame averages that
+// out. Per-pixel start, moved on along the R3 sequence (Roberts 2018) each frame, so the
+// offsets of the accumulated frames spread evenly over the voxel.
+fn voxelJitter() -> vec3f {
+    let n = uniforms.frameIndex;
+    let start = vec3f(f32(hash(pixelSeed ^ 0x9e3779b9u)), f32(hash(pixelSeed ^ 0x7f4a7c15u)),
+                      f32(hash(pixelSeed ^ 0x85ebca6bu))) / 4294967296.0;
+    let step = vec3u(n * 3518319153u, n * 2882110345u, n * 2360945575u) >> vec3u(8u);
+    return fract(start + vec3f(step) / 16777216.0) - 0.5;
 }
 
 ${labelMarchWGSL}
@@ -156,8 +169,6 @@ fn main(@builtin(global_invocation_id) globalId: vec3u) {
     // Orthographic rays are parallel, one per pixel, starting on the near plane
     let rayOrigin = select(uniforms.cameraPos, near, uniforms.orthographic != 0u);
     let rayDir = normalize(far - near);
-    // Orthographic rays share one direction, so their jitter is seeded from the pixel instead
-    raySeed = select(rayToSeed(rayDir), hash(pixelSeed), uniforms.orthographic != 0u);
     pickRay = all(vec2f(pixelCoord) == uniforms.pickPixel);
 
     let halfSize = uniforms.normalizedSize * 0.5;

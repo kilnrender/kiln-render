@@ -58,8 +58,12 @@ fn rayMarchDVR(
     // compute jitter fraction once for the whole ray
     // select() is not short-circuiting in WGSL — rand() would run even with jitter off.
     var jitterFrac = 0.0;
+    var voxelOffset = vec3f(0.0);
     if (uniforms.jitter != 0u) {
         jitterFrac = rayJitter();
+    }
+    if ((uniforms.jitter & 2u) != 0u) {
+        voxelOffset = voxelJitter();
     }
 
     var color = vec3f(0.0);
@@ -99,6 +103,8 @@ fn rayMarchDVR(
 
             let pos = rayOrigin + rayDir * tSample;
             let voxel = normalizedToVoxel(pos, normalizedSize, datasetSize);
+            // Data lookups move by the sub-voxel jitter; labels keep the exact position
+            let dataVoxel = clamp(voxel + voxelOffset * brick.lodScale, brick.sampleMin, brick.sampleMax);
 
             // Label surfaces starting here lie in front of this sample
             var tint = vec4f(0.0);
@@ -116,7 +122,7 @@ fn rayMarchDVR(
                 for (var vi = 0u; vi < numVisible; vi++) {
                     let ch = visibleCh[vi];
                     let chColor = chColorLocal[ch];
-                    let raw = sampleAtlasChAffine(ch, voxel, brick.atlasOffset, brick.atlasScale);
+                    let raw = sampleAtlasChAffine(ch, dataVoxel, brick.atlasOffset, brick.atlasScale);
                     // Normalise raw float range to [0,1] BEFORE per-channel
                     // windowing (identity for uint data). Without this,
                     // float32 datasets compared raw values (e.g. 0–3000)
@@ -136,7 +142,7 @@ fn rayMarchDVR(
                 composeSampleAdditive(weightedColor, maxDensity, extinctionScale, &color, &alpha);
             } else {
                 // Single channel: TF-based DVR with windowing and float normalisation
-                let rawDensity = sampleAtlasAffine(voxel, brick.atlasOffset, brick.atlasScale);
+                let rawDensity = sampleAtlasAffine(dataVoxel, brick.atlasOffset, brick.atlasScale);
                 let density = clamp((rawDensity - uniforms.floatMin) * floatInvRange, 0.0, 1.0);
                 let windowed = applyWindow(density, windowCenter, windowWidth);
                 var rgb = vec3f(0.0);
@@ -149,7 +155,7 @@ fn rayMarchDVR(
                     // needs a gradient; shading alone skips samples that barely contribute.
                     if (useGradient && (gradientOpacity > 0.0
                         || (1.0 - exp2(-opacity * extinctionScale)) * (1.0 - alpha) > MIN_SHADED_CONTRIBUTION)) {
-                        let g = brickGradient(voxel, brick);
+                        let g = brickGradient(dataVoxel, brick);
                         let edge = 1.0 - exp2(-length(g) * edgeGain);
                         opacity *= mix(1.0, edge, gradientOpacity);
                         if (shading > 0.0 && edge > 0.001) {
