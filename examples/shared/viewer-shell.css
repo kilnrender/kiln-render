@@ -119,6 +119,39 @@ a:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+  padding: 2px 4px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dataset-name:hover,
+.dataset-name[aria-expanded="true"] {
+  background: rgba(187, 188, 196, 0.08);
+  color: var(--text);
+}
+
+/* Dataset details under the name (stats-panel.ts) */
+.dataset-popover {
+  position: fixed;
+  top: 40px;
+  z-index: 1001;
+  width: 240px;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.dataset-popover[hidden] {
+  display: none;
 }
 
 /* --- Status strip: streaming state (left) — dataset dims/format (right) --- */

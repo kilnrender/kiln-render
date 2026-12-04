@@ -30,7 +30,7 @@ export function mountTopBar(opts: TopBarOptions = {}): TopBar {
   bar.innerHTML = `
     <div class="top-bar-group">
       <a class="wordmark" href="${galleryUrl}" title="Back to gallery">Kiln${opts.beta ? '<sup>beta</sup>' : ''}</a>
-      <span class="dataset-name" id="dataset-name"></span>
+      <button type="button" class="dataset-name" id="dataset-name" aria-label="Dataset details"></button>
       <button id="load-dataset-btn" class="load-dataset-btn" title="Load Dataset">
         ${LOAD_ICON_SVG}<span>Load</span>
       </button>
@@ -49,7 +49,7 @@ export function mountTopBar(opts: TopBarOptions = {}): TopBar {
     setDatasetName(name: string) {
       if (nameEl) {
         nameEl.textContent = name;
-        nameEl.title = name;
+        nameEl.title = `${name}: details`;
       }
     },
   };

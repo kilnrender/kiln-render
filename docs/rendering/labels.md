@@ -81,4 +81,4 @@ Mixed bricks of all layers share one `r16uint` pool texture. It starts empty, gr
 
 Image bricks that are empty are skipped as usual, so labels over dark regions of the image are not shown yet. Label images are read by one pool of 2–4 workers, shared by all layers, with its own chunk cache.
 
-Colours are resolved on the CPU into the palettes, so hiding or selecting segments rewrites a few kilobytes and never touches the bricks. The stats panel (`D`) shows the pool's size; the [memory budget](/architecture/memory-budget) lists it with the other allocations.
+Colours are resolved on the CPU into the palettes, so hiding or selecting segments rewrites a few kilobytes and never touches the bricks. The **Diagnostics** tab (`D`) shows the pool's size; the [memory budget](/architecture/memory-budget) lists it with the other allocations.

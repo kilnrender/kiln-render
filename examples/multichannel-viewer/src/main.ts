@@ -182,7 +182,7 @@ async function main() {
     { keys: ['r', 'R'], display: 'R', label: 'Reset view', run: () => gizmo.reset() },
     { keys: ['o', 'O'], display: 'O', label: 'Orthographic / perspective', run: () => gizmo.toggleProjection() },
     { keys: ['s', 'S'], display: 'S', label: 'Save screenshot', run: takeScreenshot },
-    { keys: ['d', 'D'], display: 'D', label: 'Diagnostics panel' },
+    { keys: ['d', 'D'], display: 'D', label: 'Diagnostics' },
     ...((viewer.metadata.timepointCount ?? 1) > 1 ? timeShortcuts((d) => ui.stepTimepoint(d)) : []),
   ]);
   const buildShareUrl = () => {

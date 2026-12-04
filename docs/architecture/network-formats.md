@@ -26,7 +26,7 @@ A brick whose `max` is below the empty threshold (set by data type and window) i
 
 ## Network statistics
 
-The stats panel shows throughput (last 10 s), total bytes and request count. With `?bench=1`, the report also gives `chunkBytes` (downloaded chunk payloads) and `borderOnlyBytes` (payloads only a brick's ghost border needed so far). Shared shard indexes are left out of both, so the percentage refers to chunk payloads, not all traffic; payloads of cancelled bricks may be missing.
+The **Diagnostics** tab shows throughput (last 10 s), total bytes and request count. With `?bench=1`, the report also gives `chunkBytes` (downloaded chunk payloads) and `borderOnlyBytes` (payloads only a brick's ghost border needed so far). Shared shard indexes are left out of both, so the percentage refers to chunk payloads, not all traffic; payloads of cancelled bricks may be missing.
 
 ## Data types
 

@@ -133,10 +133,7 @@ export class VolumeUI {
 
     this.sidebar = mountSidebar();
 
-    const statsContainer = document.createElement('div');
-    statsContainer.style.cssText = 'position: fixed; right: 8px; bottom: calc(36px + env(safe-area-inset-bottom, 0px)); z-index: 1000;';
-    document.body.appendChild(statsContainer);
-    this.stats = new StatsPanel(statsContainer);
+    this.stats = new StatsPanel(this.sidebar);
     this.colorbar = mountColorbar();
 
     this.tfCanvas = document.createElement('canvas');

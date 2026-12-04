@@ -145,12 +145,7 @@ export class MultichannelUI {
     // Tool rail and sheet — top-left, below top bar
     this.sidebar = mountSidebar();
 
-    // Stats pane — bottom-left
-    const statsContainer = document.createElement("div");
-    statsContainer.style.cssText =
-      "position: fixed; right: 8px; bottom: calc(36px + env(safe-area-inset-bottom, 0px)); z-index: 1000;";
-    document.body.appendChild(statsContainer);
-    this.stats = new StatsPanel(statsContainer);
+    this.stats = new StatsPanel(this.sidebar);
 
     this.buildPanel();
     this.initStreaming(viewer.streamingManager, viewer.metadata);
