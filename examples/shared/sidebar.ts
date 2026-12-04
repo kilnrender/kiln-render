@@ -12,6 +12,7 @@ const icon = (body: string, filled = false) =>
 export const SIDEBAR_ICONS = {
   render: icon('<path d="M2 4h7M13 4h1M2 8h2M8 8h6M2 12h9M14 12h0"/><circle cx="11" cy="4" r="1.6"/><circle cx="6" cy="8" r="1.6"/><circle cx="12.5" cy="12" r="1.6"/>'),
   labels: icon('<rect x="7.4" y="1.8" width="6.8" height="6.8" rx="1.6"/><circle cx="6" cy="10" r="4.2"/>'),
+  diagnostics: icon('<path d="M1.5 8.5h3l2-5 3 9 2-4.5h3"/>'),
   scene: icon('<path d="M8 1.8 14 5v6l-6 3.2L2 11V5zM2 5l6 3.2L14 5M8 8.2v6"/>'),
   settings: icon('<path d="M13.01 6.26 14.84 6.5v3l-1.83.24-.24.57 1.13 1.46-2.13 2.13-1.46-1.13-.57.24-.24 1.83h-3l-.24-1.83-.57-.24-1.46 1.13-2.13-2.13 1.13-1.46-.24-.57-1.83-.24v-3l1.83-.24.24-.57-1.13-1.46 2.13-2.13 1.46 1.13.57-.24.24-1.83h3l.24 1.83.57.24 1.46-1.13 2.13 2.13-1.13 1.46zM10.3 8a2.3 2.3 0 1 0-4.6 0 2.3 2.3 0 1 0 4.6 0z"/>', true),
 };
@@ -31,6 +32,8 @@ export interface Sidebar {
   addTab(opts: { id: string; title: string; icon: string; order: number; bottom?: boolean }): SidebarTab;
   /** Open a tool's sheet, or close the sheet (null) */
   open(id: string | null): void;
+  /** Open a tool's sheet, or close it if it is open */
+  toggle(id: string): void;
 }
 
 export function mountSidebar(): Sidebar {
@@ -104,5 +107,6 @@ export function mountSidebar(): Sidebar {
       };
     },
     open,
+    toggle: (id) => open(openId === id ? null : id),
   };
 }

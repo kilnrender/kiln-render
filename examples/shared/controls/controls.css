@@ -1055,3 +1055,36 @@
   color: var(--text-dim);
   font-size: 10.5px;
 }
+
+/* --- Diagnostics tab (stats-panel.ts): summary on top, collapsed details below --- */
+
+.diag-summary {
+  padding-bottom: 4px;
+}
+
+.ctl-row[hidden] {
+  display: none;
+}
+
+.diag-spark {
+  width: 56px;
+  height: 14px;
+  margin-left: auto;
+}
+
+.diag-meter-track {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--stroke);
+  overflow: hidden;
+}
+
+.diag-meter-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.diag-meter-fill.full {
+  background: #d29922;
+}

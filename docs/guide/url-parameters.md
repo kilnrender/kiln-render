@@ -43,7 +43,7 @@ Not included in share links.
 
 | Parameter | Description |
 |-----------|-------------|
-| `debug=1` | Opens the stats panel (also `D`). Its **Memory** section shows GPU memory (atlas, render targets, labels), the brick and chunk caches with their hit rates, the JS heap where the browser exposes it, and pressure counters (refused allocations, evictions) |
+| `debug=1` | Opens the **Diagnostics** tab (also `D`, or click the status bar): frame time, streaming, atlas use and cache hits on top, with **Streaming**, **Pipeline** and **Memory** details below. **Memory** shows GPU memory (atlas, render targets, labels), the brick and chunk caches with their hit rates, the JS heap where the browser exposes it, and pressure counters (refused allocations, evictions) |
 | `bench=1` | Once streaming and accumulation have converged, logs a report (timings, bytes, bricks, GPU and cache memory with peaks) and sets `window.__KILN_BENCH_RESULT`. Options: `benchLabel`, `benchTimeout` (ms, default 120000), `benchStable` (polls, default 8), `report=<url>` to POST the JSON |
 | `benchSweep=1` | With `bench=1`: after the first convergence, orbits the camera once (`benchSweepMs`, default 6000) so eviction and the caches get exercised, then waits for convergence again and reports the bricks and bytes that took |
 | `capture=1` | Renders at full scale and sets `window.__kilnCapture` for `bun run capture <shot.json>`, which records shots (camera moves, timed setting changes, captions) to MP4 (see `scripts/capture.ts`) |

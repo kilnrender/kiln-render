@@ -35,7 +35,7 @@ import '../../shared/controls/controls.css';
 // Default volume source (can be overridden via ?dataset= URL parameter)
 const DEFAULT_VOLUME_SOURCE = 'https://d39zu0xtgv0613.cloudfront.net/chameleon-16bit';
 
-// ?embed=1 — rendering only: no top bar, dataset dialog, controls/stats panel,
+// ?embed=1 — rendering only: no top bar, dataset dialog, sidebar, status bar
 // or share button. Camera orbit/pan/zoom still works — that's wired directly
 // onto the canvas by the Camera class, independent of any of this example's UI.
 const IS_EMBED = new URLSearchParams(window.location.search).get('embed') === '1';
@@ -262,7 +262,7 @@ async function main() {
       { keys: ['o', 'O'], display: 'O', label: 'Orthographic / perspective', run: () => gizmo.toggleProjection() },
       { keys: ['s', 'S'], display: 'S', label: 'Save screenshot', run: takeScreenshot },
       { keys: ['q', 'Q'], display: 'Q', label: 'Quad view: front, side, top and 3D', run: () => quad.toggle() },
-      { keys: ['d', 'D'], display: 'D', label: 'Diagnostics panel' },
+      { keys: ['d', 'D'], display: 'D', label: 'Diagnostics' },
       ...((viewer.metadata.timepointCount ?? 1) > 1 ? timeShortcuts((d) => ui.stepTimepoint(d)) : []),
     ]);
     const buildShareUrl = () => {

@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - The viewers' controls live in a sidebar: a rail of tool icons (**Render**, **Labels**, **Scene**, **Settings**) opens one sheet at a time, so panels no longer stack up over the data. The time scrubber moved to the status bar, where it stays reachable with the sidebar closed, and the quad-view button sits under the orientation gizmo.
+- Diagnostics (`D`, `?debug=1` or a click on the status bar) is a sidebar tab: frame time, streaming state, atlas use and cache hits on top; Streaming, Pipeline and Memory details collapsed below, with bars for the caches and the label pool. The dataset's size, data type, spacing and levels open from its name in the top bar.
 - Plain error messages for datasets Kiln can't open as a volume. An HCS plate or well says which path to add to the URL to reach an image. A plain Zarr array, an empty location and a 2D image each say so. An unreachable server names the URL and mentions CORS, the usual cause.
 
 ### Fixed
