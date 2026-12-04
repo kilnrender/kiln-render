@@ -1,6 +1,6 @@
 /**
  * Quad layout — front, side and top panes next to the main 3D view (`?layout=quad`, the
- * top-bar button or Q). Each axis pane has its own camera (pan and zoom, no orbit) and render
+ * grid button under the orientation gizmo or Q). Each axis pane has its own camera (pan and zoom, no orbit) and render
  * mode; everything else (transfer function, window, clip box, …) follows the main view.
  * Leaving the layout removes the panes, so they stop rendering and streaming; their modes
  * and cameras come back when the layout is shown again.
@@ -168,5 +168,6 @@ export function mountLayoutButton(layout: QuadLayout): void {
   button.addEventListener('click', () => layout.toggle());
   layout.onChange = update;
   update(layout.active);
-  document.getElementById('help-btn')?.before(button);
+  // With home and projection under the orientation gizmo: the controls for the view itself
+  document.querySelector('.orientation-gizmo-buttons')?.append(button);
 }

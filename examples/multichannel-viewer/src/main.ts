@@ -167,9 +167,9 @@ async function main() {
   // ── Share button ───────────────────────────────────────────────────────────
 
   const toast = mountToast();
-  // Label layers (segmentations) for datasets that can have them, in a panel below Controls
+  // Label layers (segmentations) for datasets that can have them, in their own sidebar tab
   if (viewer.engine.dataProvider.labelLocation) {
-    mountLabelsPanel(viewer, ui.dock, { notify: (message) => toast.show(message, 4000) });
+    mountLabelsPanel(viewer, ui.sidebar, { notify: (message) => toast.show(message, 4000) });
   }
   const takeScreenshot = setupScreenshotButton(viewer, toast);
   const gizmo = mountOrientationGizmo(viewer);

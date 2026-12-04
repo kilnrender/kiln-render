@@ -6,7 +6,7 @@
 | **MIP** | Maximum intensity along the ray |
 | **ISO** | First crossing of the threshold, Phong-lit from the camera |
 | **Slice** | Three orthogonal planes sampled from the atlas |
-| **LOD** | Colour per resolution level, for debugging (**LOD Levels** under Advanced, or `mode=lod`) |
+| **LOD** | Colour per resolution level, for debugging (**LOD Levels** under **Settings**, or `mode=lod`) |
 
 ## DVR
 

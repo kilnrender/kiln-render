@@ -14,7 +14,7 @@ Kiln draws OME-Zarr label images, such as segmentations, over the volume: up to 
 
 ## In the viewer
 
-Datasets that can have labels get a **Labels** panel below Controls. `?labels=cells,nuclei` opens layers from the URL; **Share** keeps the layers, their colours and opacities.
+Datasets that can have labels get a **Labels** tab in the sidebar; its icon counts the layers shown. `?labels=cells,nuclei` opens layers from the URL; **Share** keeps the layers, their colours and opacities.
 
 | Control | Behaviour |
 |---------|-----------|
@@ -24,7 +24,7 @@ Datasets that can have labels get a **Labels** panel below Controls. `?labels=ce
 | Opacity | Surfaces and slice outlines at this opacity, slice fills at half of it |
 | × | Removes the layer |
 
-Layers are drawn as shaded surfaces in 3D and filled on slices. The other display modes, per-segment colours, and picking segments are in the API for now, not in the panel.
+Layers are drawn as shaded surfaces in 3D and filled on slices. The other display modes, per-segment colours, and picking segments are in the API for now, not in the tab.
 
 ## Display
 
@@ -81,4 +81,4 @@ Mixed bricks of all layers share one `r16uint` pool texture. It starts empty, gr
 
 Image bricks that are empty are skipped as usual, so labels over dark regions of the image are not shown yet. Label images are read by one pool of 2–4 workers, shared by all layers, with its own chunk cache.
 
-Colours are resolved on the CPU into the palettes, so hiding or selecting segments rewrites a few kilobytes and never touches the bricks. The **Labels** panel shows the pool's size; the [memory budget](/architecture/memory-budget) lists it with the other allocations.
+Colours are resolved on the CPU into the palettes, so hiding or selecting segments rewrites a few kilobytes and never touches the bricks. The stats panel (`D`) shows the pool's size; the [memory budget](/architecture/memory-budget) lists it with the other allocations.
