@@ -133,42 +133,42 @@ export const gallery: GalleryItem[] = [
   // {
   //   title: 'Zebrafish embryo · IM2',
   //   meta: 'Fluorescence · uint16 · 4 channels · 512 × 512 × 94',
-  //   href: 'app/multichannel/?dataset=https%3A%2F%2Fuk1s3.embassy.ebi.ac.uk%2Fbia-integrator-data%2FS-BSST410%2FIM2%2FIM2.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=0.550%2C1.400%2C1.691%2C0.002%2C0.059%2C0.083&channels=0%2C0%2C255%2C1.00%2C1%2C0.00%2C0.06%3B255%2C255%2C0%2C1.00%2C1%2C0.00%2C0.01%3B255%2C0%2C0%2C1.00%2C1%2C0.00%2C0.03%3B255%2C255%2C255%2C1.00%2C1%2C0.00%2C0.03&slice=256%2C256%2C47%2C1%2C1%2C1',
+  //   href: 'app/multichannel/?dataset=https%3A%2F%2Flivingobjects.ebi.ac.uk%2Fbioimaging-integrator-data%2FS-BSST410%2FIM2%2FIM2.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=0.550%2C1.400%2C1.691%2C0.002%2C0.059%2C0.083&channels=0%2C0%2C255%2C1.00%2C1%2C0.00%2C0.06%3B255%2C255%2C0%2C1.00%2C1%2C0.00%2C0.01%3B255%2C0%2C0%2C1.00%2C1%2C0.00%2C0.03%3B255%2C255%2C255%2C1.00%2C1%2C0.00%2C0.03&slice=256%2C256%2C47%2C1%2C1%2C1',
   //   thumb: 'gallery/zebrafish-embryo-im2.webp',
   //   alt: 'Zebrafish embryo, 4-channel fluorescence',
   //   description:
   //     'Four-channel fluorescence of a zebrafish (Danio rerio) embryo, from a study of axis specification and pattern formation. Shown in MIP mode.',
-  //   source: { label: 'BioImage Archive · S-BSST410 (IM2)', url: 'https://uk1s3.embassy.ebi.ac.uk/bia-integrator-data/pages/S-BSST410/IM2.html' },
+  //   source: { label: 'BioImage Archive · S-BSST410 (IM2)', url: 'https://livingobjects.ebi.ac.uk/bioimaging-integrator-data/pages/S-BSST410/IM2.html' },
   // },
   {
     title: 'Zebrafish embryo · IM4',
     meta: 'Fluorescence · uint16 · 4 channels · 512 × 512 × 103',
-    href: 'app/multichannel/?dataset=https%3A%2F%2Fuk1s3.embassy.ebi.ac.uk%2Fbia-integrator-data%2FS-BSST410%2FIM4%2FIM4.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=0.740%2C2.700%2C1.489%2C0.003%2C0.039%2C0.037&channels=0%2C0%2C255%2C1.00%2C1%2C0.00%2C0.04%3B255%2C255%2C0%2C1.00%2C1%2C0.00%2C0.06%3B255%2C0%2C0%2C1.00%2C1%2C0.00%2C0.01%3B255%2C255%2C255%2C1.00%2C1%2C0.00%2C0.02&slice=256%2C256%2C52%2C1%2C1%2C1',
+    href: 'app/multichannel/?dataset=https%3A%2F%2Flivingobjects.ebi.ac.uk%2Fbioimaging-integrator-data%2FS-BSST410%2FIM4%2FIM4.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=0.740%2C2.700%2C1.489%2C0.003%2C0.039%2C0.037&channels=0%2C0%2C255%2C1.00%2C1%2C0.00%2C0.04%3B255%2C255%2C0%2C1.00%2C1%2C0.00%2C0.06%3B255%2C0%2C0%2C1.00%2C1%2C0.00%2C0.01%3B255%2C255%2C255%2C1.00%2C1%2C0.00%2C0.02&slice=256%2C256%2C52%2C1%2C1%2C1',
     thumb: 'gallery/zebrafish-embryo-im4.webp',
     alt: 'Zebrafish embryo, 4-channel fluorescence',
     description:
       'Four-channel fluorescence of a zebrafish embryo. Shown in MIP mode.',
-    source: { label: 'BioImage Archive · S-BSST410 (IM4)', url: 'https://uk1s3.embassy.ebi.ac.uk/bia-integrator-data/pages/S-BSST410/IM4.html' },
+    source: { label: 'BioImage Archive · S-BSST410 (IM4)', url: 'https://livingobjects.ebi.ac.uk/bioimaging-integrator-data/pages/S-BSST410/IM4.html' },
   },
   // {
   //   title: 'Arabidopsis FLC · IM1',
   //   meta: 'Fluorescence · uint16 · 2 channels · 968 × 728 × 45',
-  //   href: 'app/multichannel/?dataset=https%3A%2F%2Fuk1s3.embassy.ebi.ac.uk%2Fbia-integrator-data%2FS-BIAD425%2FIM1%2FIM1.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=0.880%2C1.410%2C1.601%2C-0.000%2C0.033%2C0.039&channels=0%2C0%2C255%2C1.00%2C1%2C0.00%2C0.18%3B255%2C255%2C0%2C1.00%2C1%2C0.03%2C0.23&slice=484%2C364%2C23%2C1%2C1%2C1',
+  //   href: 'app/multichannel/?dataset=https%3A%2F%2Flivingobjects.ebi.ac.uk%2Fbioimaging-integrator-data%2FS-BIAD425%2FIM1%2FIM1.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=0.880%2C1.410%2C1.601%2C-0.000%2C0.033%2C0.039&channels=0%2C0%2C255%2C1.00%2C1%2C0.00%2C0.18%3B255%2C255%2C0%2C1.00%2C1%2C0.03%2C0.23&slice=484%2C364%2C23%2C1%2C1%2C1',
   //   thumb: 'gallery/arabidopsis-flc-im1.webp',
   //   alt: 'Arabidopsis FLC smFISH, DAPI + Cy3',
   //   description:
   //     'Two-channel fluorescence (DAPI + Cy3) from a single-molecule FISH study of FLC gene expression in Arabidopsis. Shown in MIP mode.',
-  //   source: { label: 'BioImage Archive · S-BIAD425 (IM1)', url: 'https://uk1s3.embassy.ebi.ac.uk/bia-integrator-data/pages/S-BIAD425/IM1.html' },
+  //   source: { label: 'BioImage Archive · S-BIAD425 (IM1)', url: 'https://livingobjects.ebi.ac.uk/bioimaging-integrator-data/pages/S-BIAD425/IM1.html' },
   // },
   {
     title: 'Arabidopsis FLC · IM500',
     meta: 'Fluorescence · uint8 · 2 channels · 1024 × 512 × 46',
-    href: 'app/multichannel/?dataset=https%3A%2F%2Fuk1s3.embassy.ebi.ac.uk%2Fbia-integrator-data%2FS-BIAD425%2FIM500%2FIM500.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=1.090%2C1.350%2C1.027%2C0.005%2C0.010%2C0.030&channels=30%2C255%2C0%2C1.00%2C1%2C0.00%2C0.05%3B30%2C0%2C255%2C1.00%2C1%2C0.45%2C1.00&slice=512%2C256%2C23%2C1%2C1%2C1',
+    href: 'app/multichannel/?dataset=https%3A%2F%2Flivingobjects.ebi.ac.uk%2Fbioimaging-integrator-data%2FS-BIAD425%2FIM500%2FIM500.zarr%2F0&up=-z&mode=mip&scale=0.50&cam=1.090%2C1.350%2C1.027%2C0.005%2C0.010%2C0.030&channels=30%2C255%2C0%2C1.00%2C1%2C0.00%2C0.05%3B30%2C0%2C255%2C1.00%2C1%2C0.45%2C1.00&slice=512%2C256%2C23%2C1%2C1%2C1',
     thumb: 'gallery/arabidopsis-flc-im500.webp',
     alt: 'Arabidopsis FLC smFISH, 2-channel fluorescence',
     description:
       'Two-channel fluorescence from the Arabidopsis FLC gene-expression study (uint8). Shown in MIP mode.',
-    source: { label: 'BioImage Archive · S-BIAD425 (IM500)', url: 'https://uk1s3.embassy.ebi.ac.uk/bia-integrator-data/pages/S-BIAD425/IM500.html' },
+    source: { label: 'BioImage Archive · S-BIAD425 (IM500)', url: 'https://livingobjects.ebi.ac.uk/bioimaging-integrator-data/pages/S-BIAD425/IM500.html' },
   },
   {
     title: 'Yeast smFISH (IDR0047)',
