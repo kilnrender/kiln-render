@@ -1,0 +1,42 @@
+name: Remove Preview
+
+# Deletes a pull request's preview (preview/<branch>/ on gh-pages, built by
+# deploy-preview.yml) when the pull request closes. Without this, previews pile
+# up past the 1 GB GitHub Pages limit and Pages deployments time out.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    # Branches from forks don't get a preview
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the preview from gh-pages
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPO: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
+        run: |
+          # Sanitized like deploy-preview.yml
+          dir="preview/$(echo "$BRANCH" | sed 's/[^a-zA-Z0-9-]/-/g' | tr '[:upper:]' '[:lower:]')"
+          # Blobless and without a checkout: only the index changes. A preview deploy can
+          # push to gh-pages in between, so retry on a rejected push.
+          for attempt in 1 2 3; do
+            rm -rf site
+            git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages "$REPO" site
+            cd site
+            git read-tree HEAD
+            if [ -z "$(git ls-files "$dir" | head -1)" ]; then echo "No $dir on gh-pages"; exit 0; fi
+            git rm -r -q --cached "$dir"
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "remove $dir (#$NUMBER closed)"
+            if git push -q origin HEAD:gh-pages; then exit 0; fi
+            cd ..
+            sleep 10
+          done
+          exit 1
