@@ -68,18 +68,17 @@ function buildSharedCode(atlasSize: number): string {
 
 // Mode dispatch function (calls appropriate render mode)
 const modeDispatch = /* wgsl */ `
-// Seed the ray's jitter; set in main()
-var<private> raySeed: u32;
+// Seed the ray's jitter: the pixel; set in main()
 var<private> pixelSeed: u32;
 
-// Fraction of a step that offsets the ray's first sample. Mode 2 (?softreset=1) hashes
-// pixel and frame. Mode 1 seeds by quantised ray direction, which is identical for
-// parallel rays and repeats along screen lines (orthographic rays use the pixel).
+// Fraction of a step that offsets the ray's first sample: a random start per pixel, so
+// neighbouring rays sample at unrelated depths, moved on by 1/φ each frame. The offsets of
+// the frames accumulated so far then cover the step evenly, so a few frames already average
+// out the sampling steps (woodgrain), where independent random offsets need many.
 fn rayJitter() -> f32 {
-    if (uniforms.jitter == 2u) {
-        return rand(hash(pixelSeed ^ hash(uniforms.frameIndex)));
-    }
-    return rand(raySeed + uniforms.frameIndex);
+    // frameIndex / φ mod 1, exact in integers: 2654435769 = 2³² / φ
+    let golden = f32((uniforms.frameIndex * 2654435769u) >> 8u) / 16777216.0;
+    return fract(rand(pixelSeed) + golden);
 }
 
 ${labelMarchWGSL}
@@ -156,8 +155,6 @@ fn main(@builtin(global_invocation_id) globalId: vec3u) {
     // Orthographic rays are parallel, one per pixel, starting on the near plane
     let rayOrigin = select(uniforms.cameraPos, near, uniforms.orthographic != 0u);
     let rayDir = normalize(far - near);
-    // Orthographic rays share one direction, so their jitter is seeded from the pixel instead
-    raySeed = select(rayToSeed(rayDir), hash(pixelSeed), uniforms.orthographic != 0u);
     pickRay = all(vec2f(pixelCoord) == uniforms.pickPixel);
 
     let halfSize = uniforms.normalizedSize * 0.5;

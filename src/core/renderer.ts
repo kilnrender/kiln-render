@@ -25,7 +25,7 @@ const LOOK_SCALARS = [
 ] as const;
 const LOOK_ARRAYS = ['clipMin', 'clipMax', 'channelColors', 'channelWindowCenter', 'channelWindowWidth'] as const;
 
-// With `softReset`, a brick commit keeps the history weighted as this many frames.
+// A brick commit keeps the accumulated history weighted as this many frames.
 export const SOFT_RESET_FRAMES = 4;
 
 // Volume render mode (shader-side)
@@ -82,10 +82,6 @@ export class Renderer {
 
   // TAA: accumulate jittered frames for temporal anti-aliasing
   enableTAA = true;
-
-  // Experimental (`?softreset=1`): brick commits keep part of the accumulated history,
-  // and jitter is seeded per pixel instead of per ray direction.
-  softReset = false;
 
   // Volume render mode: dvr, mip, or iso
   volumeRenderMode: VolumeRenderMode = 'dvr';
@@ -484,25 +480,20 @@ export class Renderer {
   }
 
   /**
-   * Show newly committed bricks. Restarts accumulation, or with `softReset` keeps the
-   * history as SOFT_RESET_FRAMES frames: the new data blends in over a few frames instead
-   * of the image dropping back to one jittered sample per pixel, which shows as woodgrain.
+   * Show newly committed bricks. Keeps the history as SOFT_RESET_FRAMES frames: the new
+   * data blends in over a few frames instead of the image dropping back to one jittered
+   * sample per pixel, which shows the sampling steps as woodgrain.
    */
   bricksCommitted(): void {
-    if (!this.softReset) {
-      this.resetAccumulation();
-      return;
-    }
     for (const set of this.scaleSets.values()) {
       set.accumFrameCount = Math.min(set.accumFrameCount, SOFT_RESET_FRAMES);
     }
     this.onDirty?.();
   }
 
-  /** Jitter uniform: 0 = off, 1 = seeded by ray direction, 2 = seeded per pixel (`softReset`). */
+  /** Jitter uniform: 0 = off, 1 = per-pixel offsets that move on each frame (see rayJitter). */
   get jitterMode(): number {
-    if (!this.enableJitter || !this.enableTAA) return 0;
-    return this.softReset ? 2 : 1;
+    return this.enableJitter && this.enableTAA ? 1 : 0;
   }
 
   /** Whether the image is stable (no further rendering will change the output) */

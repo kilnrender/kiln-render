@@ -52,13 +52,6 @@ fn rand(seed: u32) -> f32 {
     return f32(hash(seed)) / f32(0xffffffffu);
 }
 
-fn rayToSeed(rayDir: vec3f) -> u32 {
-    let x = u32((rayDir.x + 1.0) * 32768.0);
-    let y = u32((rayDir.y + 1.0) * 32768.0);
-    let z = u32((rayDir.z + 1.0) * 32768.0);
-    return x + y * 65536u + z * 17u;
-}
-
 // Coordinate transformations
 fn normalizedToVoxel(normalizedPos: vec3f, normalizedSize: vec3f, datasetSize: vec3f) -> vec3f {
     let unitPos = (normalizedPos / normalizedSize) + 0.5;

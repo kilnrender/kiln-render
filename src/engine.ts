@@ -25,7 +25,7 @@ import { ZarrDataProvider } from './data/zarr-provider.js';
 import type { TargetFormat } from './data/brick-convert.js';
 import { initializeWithPyramidFallback } from './data/pyramid-fallback.js';
 import { UINT16_FLOAT16_OFFSET } from './utils/float16.js';
-import { isFlagDisabled, isFlagEnabled } from './core/feature-flags.js';
+import { isFlagDisabled } from './core/feature-flags.js';
 import { DEFAULT_LABEL_BUDGET_BYTES, LabelGpu } from './labels/label-gpu.js';
 import { LabelManager } from './labels/label-manager.js';
 import type { LabelPick } from './labels/label-manager.js';
@@ -180,8 +180,6 @@ interface GpuSetup {
   atlasBudgetBytes?: number;
   /** Ray-guided brick selection; on by default, `?rayguide=0` turns it off */
   rayGuided: boolean;
-  /** Experimental `?softreset=1`: soft accumulation reset on brick commits, per-pixel jitter */
-  softReset: boolean;
   /** Label pool and entries, shared by every renderer and kept across atlas rebuilds */
   labels: LabelGpu;
 }
@@ -357,7 +355,6 @@ export class KilnEngine {
     const gpu: GpuSetup = {
       outputFormat: format, textureFormat, bitDepth: effectiveBitDepth, atlasBudgetBytes: options.atlasBudgetBytes,
       rayGuided: !isFlagDisabled('rayguide'),
-      softReset: isFlagEnabled('softreset'),
       labels: new LabelGpu(device, options.labelBudgetBytes ?? DEFAULT_LABEL_BUDGET_BYTES),
     };
     const { resources, renderer } = KilnEngine.buildGpu(device, metadata, config, gpu);
@@ -498,7 +495,6 @@ export class KilnEngine {
     device: GPUDevice, metadata: VolumeMetadata, config: DatasetConfig, gpu: GpuSetup, resources: VolumeResources,
   ): Renderer {
     const renderer = new Renderer(device, gpu.outputFormat, resources, config, gpu.labels, gpu.rayGuided);
-    renderer.softReset = gpu.softReset;
     // uint16 on r16float is stored as value - offset; map texels back to value / 65535
     if (gpu.textureFormat === 'r16float' && !metadata.isFloat) {
       renderer.texelScale = 65535;
