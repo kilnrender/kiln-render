@@ -69,7 +69,7 @@ fn rayMarchDVR(
     var color = vec3f(0.0);
     var alpha = 0.0;
     var t = tStart;
-    var tSample = -1.0;  // sentinel: not yet initialized
+    var tSample = tStart;
     var lm: LabelMarch;
     let labelCount = labelParams.layerCount;
 
@@ -88,15 +88,8 @@ fn rayMarchDVR(
 
         let extinctionScale = brick.stepSize * uniforms.densityScale * maxDim * 0.5 * LOG2E;
 
-        if (tSample < 0.0) {
-            // First valid brick: start the sampling comb with jitter
-            tSample = t + jitterFrac * brick.stepSize;
-        } else if (tSample < t) {
-            // after skipping invalid bricks, advance by whole steps
-            // to preserve the jitter phase instead of snapping to t
-            let steps = ceil((t - tSample) / brick.stepSize);
-            tSample += steps * brick.stepSize;
-        }
+        // Each brick samples on its own jittered lattice (see brickFirstSample)
+        tSample = brickFirstSample(t, tStart, brick.stepSize, jitterFrac);
 
         for (var i = 0u; i < brick.numSteps; i++) {
             if (tSample > brick.tEnd) { break; }

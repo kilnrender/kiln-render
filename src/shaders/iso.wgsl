@@ -23,7 +23,7 @@ fn rayMarchISO(
     var prevDensity = 0.0;
     var prevT = tStart;
     var t = tStart;
-    var tSample = -1.0;  // sentinel: not yet initialized
+    var tSample = tStart;
 
     // Label surfaces in front of the isosurface, composited front to back
     var lm: LabelMarch;
@@ -44,12 +44,8 @@ fn rayMarchISO(
             continue;
         }
 
-        if (tSample < 0.0) {
-            tSample = t + jitterFrac * brick.stepSize;
-        } else if (tSample < t) {
-            let steps = ceil((t - tSample) / brick.stepSize);
-            tSample += steps * brick.stepSize;
-        }
+        // Each brick samples on its own jittered lattice (see brickFirstSample)
+        tSample = brickFirstSample(t, tStart, brick.stepSize, jitterFrac);
 
         for (var i = 0u; i < brick.numSteps; i++) {
             if (tSample > brick.tEnd) { break; }

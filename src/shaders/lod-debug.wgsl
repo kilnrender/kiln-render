@@ -20,7 +20,7 @@ fn rayMarchLOD(
     var color = vec3f(0.0);
     var alpha = 0.0;
     var t = tStart;
-    var tSample = -1.0;
+    var tSample = tStart;
 
     for (var brickIter = 0u; brickIter < MAX_BRICK_TRAVERSALS; brickIter++) {
         if (t >= tEnd) { break; }
@@ -37,12 +37,8 @@ fn rayMarchLOD(
         // per-brick extinction scale (no densityScale for LOD debug)
         let extinctionScale = brick.stepSize * maxDim * 0.5 * LOG2E;
 
-        if (tSample < 0.0) {
-            tSample = t + jitterFrac * brick.stepSize;
-        } else if (tSample < t) {
-            let steps = ceil((t - tSample) / brick.stepSize);
-            tSample += steps * brick.stepSize;
-        }
+        // Each brick samples on its own jittered lattice (see brickFirstSample)
+        tSample = brickFirstSample(t, tStart, brick.stepSize, jitterFrac);
 
         for (var i = 0u; i < brick.numSteps; i++) {
             if (tSample > brick.tEnd) { break; }
