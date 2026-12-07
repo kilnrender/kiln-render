@@ -48,7 +48,7 @@ fn rayMarchMIP(
     var maxDensity = 0.0;
     var chMaxDensity: array<f32, 4>;
     var t = tStart;
-    var tSample = -1.0;
+    var tSample = tStart;
 
     // Label surfaces (tint layers don't show in MIP), composited front to back over the projection
     var lm: LabelMarch;
@@ -68,12 +68,8 @@ fn rayMarchMIP(
             continue;
         }
 
-        if (tSample < 0.0) {
-            tSample = t + jitterFrac * brick.stepSize;
-        } else if (tSample < t) {
-            let steps = ceil((t - tSample) / brick.stepSize);
-            tSample += steps * brick.stepSize;
-        }
+        // Each brick samples on its own jittered lattice (see brickFirstSample)
+        tSample = brickFirstSample(t, tStart, brick.stepSize, jitterFrac);
 
         for (var i = 0u; i < brick.numSteps; i++) {
             if (tSample > brick.tEnd) { break; }

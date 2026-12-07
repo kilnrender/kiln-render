@@ -76,6 +76,15 @@ fn setupBrick(
     return info;
 }
 
+// First sample of a brick: the first point at or after t on the brick's own sample lattice,
+// tAnchor + (n + jitter) * stepSize. Every brick keeps the ray's jitter phase in its own
+// step, so the jitter covers a whole step in coarse bricks too. Continuing a finer brick's
+// samples instead left the coarse step's phase within the fine step, which showed as
+// woodgrain on coarse bricks that no amount of accumulation removed.
+fn brickFirstSample(t: f32, tAnchor: f32, stepSize: f32, jitter: f32) -> f32 {
+    return tAnchor + (ceil((t - tAnchor) / stepSize - jitter) + jitter) * stepSize;
+}
+
 // Ray-guided streaming: record that a ray entered this finest-level brick cell.
 // Called per brick a ray steps into, so cells behind early ray termination,
 // outside the clip box or never reached stay unmarked. The atomic read avoids
