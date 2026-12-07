@@ -48,4 +48,5 @@ Not included in share links.
 | `benchSweep=1` | With `bench=1`: after the first convergence, orbits the camera once (`benchSweepMs`, default 6000) so eviction and the caches get exercised, then waits for convergence again and reports the bricks and bytes that took |
 | `capture=1` | Renders at full scale and sets `window.__kilnCapture` for `bun run capture <shot.json>`, which records shots (camera moves, timed setting changes, captions) to MP4 (see `scripts/capture.ts`) |
 | `rayguide=0` | Turns off [ray-guided brick selection](/architecture/streaming#ray-guided-selection), which is on by default |
+| `voxeljitter=0` | Turns off the [sub-voxel jitter](/rendering/resolution-taa#jitter-and-accumulation) of DVR data lookups, which is on by default |
 | `local=true` | Set by the viewer after opening a local directory; reopens it on reload |
