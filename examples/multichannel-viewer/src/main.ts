@@ -168,7 +168,6 @@ async function main() {
   // ── Share button ───────────────────────────────────────────────────────────
 
   const toast = mountToast();
-  mountVoxelInspector(viewer);
   // Label layers (segmentations) for datasets that can have them, in a panel below Controls
   if (viewer.engine.dataProvider.labelLocation) {
     mountLabelsPanel(viewer, ui.dock, { notify: (message) => toast.show(message, 4000) });
@@ -176,6 +175,7 @@ async function main() {
   const takeScreenshot = setupScreenshotButton(viewer, toast);
   const gizmo = mountOrientationGizmo(viewer);
   mountScaleBar(viewer, canvas);
+  mountVoxelInspector(viewer);
   mountShortcuts([
     { keys: [], display: 'Shift + click', label: 'Inspect voxel' },
     { keys: ['1', '2', '3'], display: '1 – 3', label: 'DVR / MIP / Slice',

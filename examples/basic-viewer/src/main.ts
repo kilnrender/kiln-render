@@ -246,7 +246,6 @@ async function main() {
     ui.syncFromState();
 
     const toast = mountToast();
-    mountVoxelInspector(viewer);
     // Label layers (segmentations) for datasets that can have them, in a panel below Controls
     if (viewer.engine.dataProvider.labelLocation) {
       mountLabelsPanel(viewer, ui.dock, { notify: (message) => toast.show(message, 4000) });
@@ -254,6 +253,7 @@ async function main() {
     const takeScreenshot = setupScreenshotButton(viewer, toast);
     const gizmo = mountOrientationGizmo(viewer);
     mountScaleBar(viewer, canvas);
+    mountVoxelInspector(viewer);
     mountLayoutButton(quad);
     mountShortcuts([
       { keys: [], display: 'Shift + click', label: 'Inspect voxel' },
