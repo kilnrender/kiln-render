@@ -5,6 +5,7 @@
  * Leaving the layout removes the panes, so they stop rendering and streaming; their modes
  * and cameras come back when the layout is shown again.
  */
+import { mountCrosshair } from './slice-crosshair.js';
 import type { KilnViewer, UpAxis, ViewerPane } from 'kiln-render';
 
 export const PANE_MODES = ['dvr', 'mip', 'iso', 'slice'] as const;
@@ -42,6 +43,8 @@ export interface QuadLayout {
   modes(): PaneMode[];
   /** Reorient axis panes after the main camera's up axis changes. */
   syncUpAxis(): void;
+  updateCrosshairs(): void;
+  onSlicesChanged?: () => void;
   /** Called after every switch. */
   onChange?: (active: boolean) => void;
 }
@@ -61,6 +64,7 @@ export function mountQuadLayout(
     name, dir, mode: modes[i] ?? DEFAULT_MODE, orbit: null as OrbitState | null,
   }));
   let panes: ViewerPane[] = [];
+  const crosshairs: Array<() => void> = [];
   let labels: HTMLElement[] = [];
   let selects: HTMLSelectElement[] = [];
 
@@ -94,7 +98,7 @@ export function mountQuadLayout(
   const show = () => {
     syncUpAxis();
     canvas.replaceWith(grid);
-    panes = saved.map(s => {
+    panes = saved.map((s, i) => {
       const paneCanvas = document.createElement('canvas');
       const bar = cell(paneCanvas, '');
       const label = document.createElement('span');
@@ -118,6 +122,10 @@ export function mountQuadLayout(
         select.blur(); // give the keyboard shortcuts back
       });
       bar.append(select);
+      if (!embed) {
+        crosshairs.push(mountCrosshair(viewer, pane, i + 1,
+          () => s.dir.findIndex(v => v !== 0), () => layout.onSlicesChanged?.()));
+      }
       return pane;
     });
     cell(canvas, '3D');
@@ -130,6 +138,7 @@ export function mountQuadLayout(
       saved[i]!.orbit = pane.camera.getOrbitState();
       viewer.removePane(pane);
     });
+    crosshairs.length = 0;
     panes = [];
     labels = [];
     selects = [];
@@ -151,6 +160,7 @@ export function mountQuadLayout(
     toggle() { layout.setActive(!layout.active); },
     modes: () => saved.map(s => s.mode),
     syncUpAxis,
+    updateCrosshairs: () => crosshairs.forEach(update => update()),
   };
   if (active) show();
   return layout;

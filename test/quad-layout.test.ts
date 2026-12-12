@@ -124,6 +124,7 @@ describe('KilnViewer panes', () => {
 class El {
   children: El[] = [];
   parentNode: El | null = null;
+  get parentElement() { return this.parentNode; }
   className = '';
   textContent = '';
   value = '';
@@ -161,10 +162,10 @@ describe('quad layout switching', () => {
     const panes: any[] = [];
     const viewer: any = {
       camera: new Camera(canvasStub().canvas),
-      addPane: vi.fn(() => {
+      addPane: vi.fn((canvas: El) => {
         const camera = new Camera(canvasStub().canvas);
         camera.setUpAxis(viewer.camera.getUpAxis());
-        const pane = { mode: 'dvr', camera };
+        const pane = { mode: 'dvr', camera, canvas };
         panes.push(pane);
         return pane;
       }),

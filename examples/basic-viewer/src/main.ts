@@ -240,7 +240,11 @@ async function main() {
   if (!IS_EMBED) {
     const ui = new VolumeUI(viewer);
     ui.onUpAxisChanged = () => quad.syncUpAxis();
-    viewer.onBeforeFrame = () => ui.recordFrame();
+    quad.onSlicesChanged = () => ui.syncSlices();
+    viewer.onBeforeFrame = () => {
+      ui.recordFrame();
+      quad.updateCrosshairs();
+    };
     viewer.onChannelWindowsChanged = () => ui.refreshValueLabels();
     ui.syncFromState();
 
@@ -261,6 +265,8 @@ async function main() {
       { keys: ['r', 'R'], display: 'R', label: 'Reset view', run: () => gizmo.reset() },
       { keys: ['o', 'O'], display: 'O', label: 'Orthographic / perspective', run: () => gizmo.toggleProjection() },
       { keys: ['s', 'S'], display: 'S', label: 'Save screenshot', run: takeScreenshot },
+      { keys: [], display: 'Click slice', label: 'Move quad crosshairs' },
+      { keys: [], display: 'Shift + wheel', label: 'Step through quad slices' },
       { keys: ['q', 'Q'], display: 'Q', label: 'Quad view: front, side, top and 3D', run: () => quad.toggle() },
       { keys: ['d', 'D'], display: 'D', label: 'Diagnostics panel' },
       ...((viewer.metadata.timepointCount ?? 1) > 1 ? timeShortcuts((d) => ui.stepTimepoint(d)) : []),
@@ -305,9 +311,9 @@ async function main() {
       // An explicitly chosen level model (it turns off the automatic legacy fallback) stays in shared links
       if (urlParams.pyramid) p.set('pyramid', urlParams.pyramid);
 
-      // Slice planes — only emit when in slice mode
-      if (state.mode === 'slice') {
-        p.set('slices', `${state.sliceX.toFixed(2)},${state.sliceY.toFixed(2)},${state.sliceZ.toFixed(2)}`);
+      // Keep sub-percent positions in shared quad views even with a 3D main pane.
+      if (state.mode === 'slice' || quad.active) {
+        p.set('slices', [state.sliceX, state.sliceY, state.sliceZ].join(','));
         const visMask = (state.showSliceX ? 1 : 0) | (state.showSliceY ? 2 : 0) | (state.showSliceZ ? 4 : 0);
         if (visMask !== 7) p.set('sliceVis', String(visMask)); // omit when all visible
       }

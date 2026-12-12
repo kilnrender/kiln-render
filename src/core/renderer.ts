@@ -801,8 +801,9 @@ export class Renderer {
     this.readPick(pick.resolve);
   }
 
-  /** Finest-level voxel where the pixel's ray first meets a shown slice plane, or null. */
-  private slicePlaneVoxel(x: number, y: number): [number, number, number] | null {
+  /** Intersect an output pixel with the nearest shown slice plane, optionally restricted to X/Y/Z (0/1/2). */
+  slicePlaneVoxel(x: number, y: number, onlyAxis?: number): [number, number, number] | null {
+    if (!this.hasRendered || !(x >= 0 && y >= 0 && x < this.screenWidth && y < this.screenHeight)) return null;
     const inv = this.invVPScratch;
     const ndcX = (x + 0.5) / this.screenWidth * 2 - 1;
     const ndcY = 1 - (y + 0.5) / this.screenHeight * 2;
@@ -822,6 +823,7 @@ export class Renderer {
     let best: number[] | null = null;
     let bestT = Infinity;
     planes.forEach((position, axis) => {
+      if (onlyAxis !== undefined && axis !== onlyAxis) return;
       if (position === null || Math.abs(dir[axis]!) < 1e-12) return;
       const t = ((position - 0.5) * ns[axis]! - origin[axis]!) / dir[axis]!;
       if (!(t > 0) || t >= bestT) return;
