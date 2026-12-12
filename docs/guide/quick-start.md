@@ -130,3 +130,30 @@ function frame() {
 `removeView(index)` drops a view; later views move down one index. With `KilnViewer`, `viewer.addPane(canvas)` does the wiring: the pane gets its own camera and `mode` and joins the viewer's render loop.
 
 Use a separate canvas for each pane. `viewer.removePane(pane)` detaches that exact handle; calling it again is harmless, even if the canvas has since been reused for a new pane. Reading or setting a detached pane's `mode` throws, as it does after the viewer is disposed.
+
+## Inspect a voxel
+
+Shift-click a view in either example viewer to inspect a point. Escape or a plain click dismisses the result.
+Coordinates, timepoints and channel indices are zero-based. In your own app:
+
+```ts
+canvas.addEventListener('click', async event => {
+  const hit = await viewer.pickVoxel(canvas, event.clientX, event.clientY);
+  if (!hit) return;
+  console.log(hit.voxel, hit.physical, hit.spatialUnit, hit.timepoint);
+  hit.values?.forEach((value, slot) => console.log(hit.sourceChannels[slot], value));
+  console.log(hit.hits.map(segment => segment.id));
+});
+```
+
+The displayed view determines **where** to inspect. Slices use the nearest enabled plane, ISO the shaded
+surface, DVR the sample contributing the most opacity (including labels), and MIP the highest positive
+normalized intensity (highest windowed intensity across visible channels for multichannel MIP).
+The first maximum wins. In 3D the location can vary with sampling jitter, render scale and refinement.
+Label IDs come from the resident label resolution. A miss or superseded pending pick returns `null`.
+
+The integer XYZ index selects a **level-zero source voxel**. Physical offsets are relative to voxel
+(0, 0, 0) when spacing and units are known. Reading the raw values for all selected channels may
+fetch and decode additional chunks. Handle I/O errors and avoid issuing a request on every pointer move.
+Custom providers can implement `readVoxel([x, y, z])`. Without it, `values` is null.
+`engine.pickVoxel(x, y, view)` uses output pixels. Keep calling update and render while it is pending.

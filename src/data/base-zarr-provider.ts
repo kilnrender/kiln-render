@@ -3,7 +3,7 @@
  * and brick stats. Subclassed by ZarrDataProvider (HTTP) and LocalZarrDataProvider (FS).
  */
 
-import type { Array as ZarrArray } from 'zarrita';
+import { get, type Array as ZarrArray } from 'zarrita';
 import type { DataType } from 'zarrita';
 import { LOGICAL_BRICK_SIZE, PHYSICAL_BRICK_SIZE } from '../core/config.js';
 import type {
@@ -127,6 +127,23 @@ export abstract class BaseZarrProvider implements DataProvider {
   protected pyramidPolicy: PyramidPolicy = 'native';
   /** Per-LOD chunk geometry from parseOmeMetadata(); subclasses assign it in initialize(). */
   protected lodParams: LodParams[] = [];
+  private finest?: ZarrArray<DataType, any>;
+
+  /** Scalar reads preserve the source dtype, including signed and float data. */
+  async readVoxel(voxel: [number, number, number]): Promise<number[]> {
+    const array = this.finest;
+    const p = this.lodParams[0];
+    if (!array || !p) throw new Error('Metadata not loaded');
+    const order = p.spatialOrder ?? [2, 1, 0];
+    const index = new Array<number>(array.shape.length).fill(0);
+    voxel.forEach((v, i) => { index[p.shapePrefixLength + order[i]!] = v; });
+    if (p.timeAxisIdx !== undefined && p.timeAxisIdx >= 0) index[p.timeAxisIdx] = p.timepoint ?? 0;
+    return Promise.all((this.getMetadata().sourceChannels ?? [0]).map(async channel => {
+      const selection = index.slice();
+      if (p.channelAxisIdx >= 0) selection[p.channelAxisIdx] = channel;
+      return Number(await get(array, selection));
+    }));
+  }
   private networkTracker = new NetworkTracker();
   private selection: SourceSelection = {};
   /** OMERO windows for every source channel, before selection. */
@@ -485,6 +502,7 @@ export abstract class BaseZarrProvider implements DataProvider {
       }
     });
 
+    this.finest = arrays[0];
     return { metadata, lodParams };
   }
 }

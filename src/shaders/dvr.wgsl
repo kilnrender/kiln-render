@@ -100,6 +100,7 @@ fn rayMarchDVR(
             let pos = rayOrigin + rayDir * tSample;
             let voxel = normalizedToVoxel(pos, normalizedSize, datasetSize);
 
+            let previousAlpha = alpha;
             // Label surfaces starting here lie in front of this sample
             var tint = vec4f(0.0);
             if (labelCount > 0u) {
@@ -170,6 +171,7 @@ fn rayMarchDVR(
                 }
             }
 
+            considerVoxel(voxel, alpha - previousAlpha);
             if (alpha > EARLY_EXIT_ALPHA) { break; }
             tSample += brick.stepSize;
         }

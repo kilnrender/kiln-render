@@ -28,8 +28,22 @@ import { UINT16_FLOAT16_OFFSET } from './utils/float16.js';
 import { isFlagDisabled, isFlagEnabled } from './core/feature-flags.js';
 import { DEFAULT_LABEL_BUDGET_BYTES, LabelGpu } from './labels/label-gpu.js';
 import { LabelManager } from './labels/label-manager.js';
-import type { LabelPick } from './labels/label-manager.js';
+import type { LabelHit, LabelPick } from './labels/label-manager.js';
 import type { LabelLayerOptions } from './labels/label-layer.js';
+
+export interface VoxelPick {
+  /** Zero-based XYZ index at level zero. */
+  voxel: [number, number, number];
+  /** Offset from the first voxel centre, in spatialUnit, when calibrated. */
+  physical: [number, number, number] | null;
+  spatialUnit?: string;
+  sourceChannels: number[];
+  timepoint: number;
+  /** Raw level-zero values, in sourceChannels order. Null if unavailable. */
+  values: number[] | null;
+  /** Visible segments at the hit, at the displayed label resolution. */
+  hits: LabelHit[];
+}
 
 export interface EngineOptions {
   /** Zero-based OME-Zarr source channels, in display order (one to four). */
@@ -583,6 +597,7 @@ export class KilnEngine {
     const stale = timepoint !== beforeTimepoint ? (1 << numChannels) - 1 : changedChannels;
     if (!stale && numChannels === this.renderer.numChannels) return;
 
+    this.selectionVersion++;
     this.config.emptyBrickThreshold = emptyThresholdFor(this.metadata);
     if (numChannels !== this.renderer.numChannels) {
       this.rebuildGpu(changedChannels);
@@ -801,6 +816,36 @@ export class KilnEngine {
     v.dirty = true; // volume modes pick during the next render
     const record = await v.renderer.pick(x, y);
     return record && !this.disposed ? this.labels.resolvePick(record) : null;
+  }
+
+  private selectionVersion = 0;
+
+  /**
+   * Inspect an output pixel. As for pickLabels, volume modes require the next render.
+   * The displayed ray locates the hit. Only the subsequent source read uses level zero.
+   * Returns null on miss, disposal, pane removal or a change of source selection.
+   */
+  async pickVoxel(x: number, y: number, view = 0): Promise<VoxelPick | null> {
+    const v = this.views[view];
+    if (!v) throw new RangeError(`No view ${view}`);
+    if (this.disposed || v.renderer.volumeRenderMode === 'lod') return null;
+    const version = this.selectionVersion;
+    const stale = () => this.disposed || version !== this.selectionVersion || !this.views.includes(v);
+    v.dirty = true;
+    const record = await v.renderer.pick(x, y, true);
+    if (!record || stale()) return null;
+    const hit = this.labels.resolvePick(record);
+    if (!hit.voxel) return null;
+    const { dimensions, voxelSpacing, spatialUnit, numChannels, sourceChannels, timepoint } = this.metadata;
+    const voxel = hit.voxel.map((n, i) => Math.min(dimensions[i]! - 1, Math.max(0, Math.floor(n)))) as VoxelPick['voxel'];
+    const physical = voxelSpacing && spatialUnit
+      ? voxel.map((n, i) => n * voxelSpacing[i]!) as VoxelPick['voxel'] : null;
+    const values = await this.dataProvider.readVoxel?.(voxel) ?? null;
+    if (stale()) return null;
+    return {
+      voxel, physical, spatialUnit, values, hits: hit.hits, timepoint: timepoint ?? 0,
+      sourceChannels: sourceChannels?.slice() ?? Array.from({ length: numChannels }, (_, i) => i),
+    };
   }
 
   /** Host hook: call at the start of each animation frame to record the presentation proxy. */

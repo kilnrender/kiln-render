@@ -4,6 +4,15 @@
 
 // Set in main(): this ray belongs to the pick pixel
 var<private> pickRay: bool;
+var<private> bestContribution: f32;
+
+// Only the requested pixel can write. Strict comparison keeps the front-most tie.
+fn considerVoxel(voxel: vec3f, contribution: f32) {
+    if (pickRay && uniforms.pickVoxel != 0u && contribution > bestContribution) {
+        bestContribution = contribution;
+        labelPick.hit = vec4f(voxel, 1.0);
+    }
+}
 
 struct LabelMarch {
     // Colour of each layer at the previous sample (a surface starts where it changes)
@@ -59,7 +68,7 @@ fn labelMarchSample(
 
 // Record the first drawn label of the pick pixel's ray
 fn labelPickHit(m: ptr<function, LabelMarch>, voxel: vec3f) {
-    if (pickRay && !(*m).picked) {
+    if (pickRay && uniforms.pickVoxel == 0u && !(*m).picked) {
         labelPick.hit = vec4f(voxel, 1.0);
         (*m).picked = true;
     }

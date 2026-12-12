@@ -7,7 +7,7 @@ export type { ViewerOptions, ViewerState, ViewerPane } from './viewer.js';
 
 // Headless engine (bring your own device, camera and frame loop)
 export { KilnEngine } from './engine.js';
-export type { EngineOptions } from './engine.js';
+export type { EngineOptions, VoxelPick } from './engine.js';
 export type { ViewParams } from './core/view.js';
 export type { LoadMilestones } from './core/milestones.js';
 export type { MemoryStats } from './core/memory-stats.js';

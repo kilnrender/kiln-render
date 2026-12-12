@@ -92,11 +92,13 @@ fn rayMarchMIP(
                     let raw = sampleAtlasChAffine(ch, voxel, brick.atlasOffset, brick.atlasScale);
                     let norm = clamp((raw - uniforms.floatMin) * floatInvRange, 0.0, 1.0);
                     let density = clamp((norm - chLower[ch]) * chInvWidth[ch], 0.0, 1.0);
+                    considerVoxel(voxel, density);
                     chMaxDensity[ch] = max(chMaxDensity[ch], density);
                 }
             } else {
                 let rawDensity = sampleAtlasAffine(voxel, brick.atlasOffset, brick.atlasScale);
                 let density = clamp((rawDensity - uniforms.floatMin) * floatInvRange, 0.0, 1.0);
+                considerVoxel(voxel, density);
                 maxDensity = max(maxDensity, density);
             }
 

@@ -671,3 +671,20 @@ a:focus-visible {
   top: auto;
   bottom: 64px;
 }
+
+.voxel-inspector {
+  position: fixed;
+  bottom: 42px;
+  right: 12px;
+  z-index: 1000;
+  pointer-events: none;
+  padding: 8px 12px;
+  max-width: min(420px, 85vw);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #eee;
+  font: 12px/1.6 var(--mono);
+  background: var(--bg-panel);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+}

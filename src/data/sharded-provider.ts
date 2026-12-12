@@ -244,9 +244,22 @@ export class ShardedDataProvider implements DataProvider {
    * Load a single brick
    */
   async loadBrick(lod: number, bx: number, by: number, bz: number, _channelIndex?: number, signal?: AbortSignal): Promise<BrickLoadResult | null> {
-    if (!this.rawMetadata) {
-      throw new Error('Metadata not loaded');
-    }
+    return this.fetchBrick(lod, bx, by, bz, this.targetFormat, signal);
+  }
+
+  async readVoxel(voxel: [number, number, number]): Promise<number[] | null> {
+    const { brickSize: size, physicalBrickSize: stride } = this.getMetadata();
+    const [x, y, z] = voxel;
+    // Keep uint16 bits even on devices that render through a float16 atlas.
+    const brick = await this.fetchBrick(0, Math.floor(x / size), Math.floor(y / size), Math.floor(z / size), 'r16unorm');
+    if (!brick) return null;
+    const offset = x % size + 1 + stride * (y % size + 1 + stride * (z % size + 1));
+    const value = brick.data[offset];
+    return value === undefined ? null : [value];
+  }
+
+  private async fetchBrick(lod: number, bx: number, by: number, bz: number, target: TargetFormat, signal?: AbortSignal): Promise<BrickLoadResult | null> {
+    if (!this.rawMetadata) throw new Error('Metadata not loaded');
 
     // Validate coordinates
     const level = this.rawMetadata.levels.find(l => l.lod === lod);
@@ -303,9 +316,9 @@ export class ShardedDataProvider implements DataProvider {
           this.pool = new DecompressionPool();
           this.pool.setTargetFormat(this.targetFormat);
         }
-        data = brickElementView(await this.pool.decompress(buffer, source), source, this.targetFormat);
+        data = brickElementView(await this.pool.decompress(buffer, source, target), source, target);
       } else {
-        data = convertBrickBytes(new Uint8Array(buffer), source, this.targetFormat);
+        data = convertBrickBytes(new Uint8Array(buffer), source, target);
       }
       this.assemblyAvg.add(performance.now() - tAssembly);
 

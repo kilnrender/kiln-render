@@ -197,6 +197,9 @@ export interface DataProvider {
    */
   getBrickGrid(lod: number): [number, number, number];
 
+  /** Read an integer XYZ index at level zero in selected channel order, before atlas conversion. */
+  readVoxel?(voxel: [number, number, number]): Promise<number[] | null>;
+
   /** Load a single brick's voxel data with inline statistics. */
   loadBrick(lod: number, bx: number, by: number, bz: number, channelIndex?: number, signal?: AbortSignal): Promise<BrickLoadResult | null>;
 

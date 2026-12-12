@@ -138,7 +138,7 @@ export class Renderer {
   private pickPipeline: GPUComputePipeline;
   private pickBindGroup: GPUBindGroup | null = null;
   private readonly pickReadback: GPUBuffer;
-  private pickPending: { x: number; y: number; resolve: (record: ArrayBuffer | null) => void } | null = null;
+  private pickPending: { x: number; y: number; voxel: boolean; resolve: (record: ArrayBuffer | null) => void } | null = null;
   private pickBusy = false;
   /** LabelGpu.version the bind groups were built with */
   private labelVersion = -1;
@@ -773,15 +773,16 @@ export class Renderer {
   }
 
   /**
-   * The label record (see LabelGpu.pick) at pixel (x, y) of this view, in output pixels: the
-   * front-most drawn label along the ray in volume modes (taken by the next render, so the caller
+   * The pick record (see LabelGpu.pick) at pixel (x, y) of this view, in output pixels: the
+   * strongest image sample (voxel=true) or front-most drawn label in volume modes (taken by the next render, so the caller
    * marks the view dirty), the slice plane under the pixel in slice mode. Resolves null when
    * superseded by a newer pick.
    */
-  pick(x: number, y: number): Promise<ArrayBuffer | null> {
+  pick(x: number, y: number, voxel = false): Promise<ArrayBuffer | null> {
+    if (!(x >= 0 && x < this.screenWidth && y >= 0 && y < this.screenHeight)) return Promise.resolve(null);
     this.pickPending?.resolve(null);
     return new Promise(resolve => {
-      this.pickPending = { x, y, resolve };
+      this.pickPending = { x, y, voxel, resolve };
       if (this.isSliceMode) this.pickSlices();
     });
   }
@@ -970,6 +971,7 @@ export class Renderer {
     dv.setUint32(o.orthographic, isOrthographic(view.proj) ? 1 : 0, true);
     // A pending pick rides along with this frame's ray march (output pixels → render-scale pixels)
     const pick = !this.isSliceMode && !this.pickBusy && this.pickBindGroup ? this.pickPending : null;
+    dv.setUint32(o.pickVoxel, pick?.voxel ? 1 : 0, true);
     d[o.pickPixel / 4] = pick ? Math.floor(pick.x * this.active.width / this.screenWidth) : -1;
     d[o.pickPixel / 4 + 1] = pick ? Math.floor(pick.y * this.active.height / this.screenHeight) : -1;
     this.device.queue.writeBuffer(this.computeUniformBuffer, 0, d as Float32Array<ArrayBuffer>);
