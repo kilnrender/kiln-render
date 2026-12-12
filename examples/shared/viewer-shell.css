@@ -642,9 +642,18 @@ a:focus-visible {
   height: 100%;
 }
 
+.slice-crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.85;
+}
+
 /* Top right: the controls panel opens top left, the colour bar sits bottom centre */
 .quad-pane-bar {
   position: absolute;
+  z-index: 1;
   top: 8px;
   right: 8px;
   display: flex;

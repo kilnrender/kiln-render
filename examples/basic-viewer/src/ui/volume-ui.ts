@@ -653,6 +653,20 @@ export class VolumeUI {
     this.updateTFPreview();
   }
 
+  /** Update just the slice controls after navigation in a quad pane. */
+  syncSlices(): void {
+    const syncDims = this.viewer.metadata.dimensions;
+    this.params.sliceX = Math.round(this.renderer.sliceX * syncDims[0]);
+    this.params.sliceY = Math.round(this.renderer.sliceY * syncDims[1]);
+    this.params.sliceZ = Math.round(this.renderer.sliceZ * syncDims[2]);
+    this.params.showSliceX = this.renderer.showSliceX;
+    this.params.showSliceY = this.renderer.showSliceY;
+    this.params.showSliceZ = this.renderer.showSliceZ;
+    this.sliceRows[0].setValue(this.params.sliceX); this.sliceRows[0].setChecked(this.params.showSliceX);
+    this.sliceRows[1].setValue(this.params.sliceY); this.sliceRows[1].setChecked(this.params.showSliceY);
+    this.sliceRows[2].setValue(this.params.sliceZ); this.sliceRows[2].setChecked(this.params.showSliceZ);
+  }
+
   /** Sync UI params from current renderer/camera state (e.g. after applying URL params) */
   syncFromState(): void {
     this.decomposeRenderMode(this.renderer.volumeRenderMode);
@@ -669,12 +683,6 @@ export class VolumeUI {
     this.params.clipX = { min: Math.round(this.renderer.clipMin[0]! * syncDims[0]), max: Math.round(this.renderer.clipMax[0]! * syncDims[0]) };
     this.params.clipY = { min: Math.round(this.renderer.clipMin[1]! * syncDims[1]), max: Math.round(this.renderer.clipMax[1]! * syncDims[1]) };
     this.params.clipZ = { min: Math.round(this.renderer.clipMin[2]! * syncDims[2]), max: Math.round(this.renderer.clipMax[2]! * syncDims[2]) };
-    this.params.sliceX = Math.round(this.renderer.sliceX * syncDims[0]);
-    this.params.sliceY = Math.round(this.renderer.sliceY * syncDims[1]);
-    this.params.sliceZ = Math.round(this.renderer.sliceZ * syncDims[2]);
-    this.params.showSliceX = this.renderer.showSliceX;
-    this.params.showSliceY = this.renderer.showSliceY;
-    this.params.showSliceZ = this.renderer.showSliceZ;
     this.params.showWireframe = this.renderer.showWireframe;
     this.params.showAxis = this.renderer.showAxis;
 
@@ -692,9 +700,7 @@ export class VolumeUI {
     this.clipSliders[0].setValue(this.params.clipX.min, this.params.clipX.max);
     this.clipSliders[1].setValue(this.params.clipY.min, this.params.clipY.max);
     this.clipSliders[2].setValue(this.params.clipZ.min, this.params.clipZ.max);
-    this.sliceRows[0].setValue(this.params.sliceX); this.sliceRows[0].setChecked(this.params.showSliceX);
-    this.sliceRows[1].setValue(this.params.sliceY); this.sliceRows[1].setChecked(this.params.showSliceY);
-    this.sliceRows[2].setValue(this.params.sliceZ); this.sliceRows[2].setChecked(this.params.showSliceZ);
+    this.syncSlices();
     this.wireframeToggle.setValue(this.params.showWireframe);
     this.axesToggle.setValue(this.params.showAxis);
     this.applyValueDomain();
