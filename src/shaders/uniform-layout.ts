@@ -94,8 +94,9 @@ export const COMPUTE_UNIFORMS = defineUniformStruct([
   { name: 'shading',         type: 'f32' },
   { name: 'gradientOpacity', type: 'f32' },
   { name: 'orthographic',    type: 'u32' },
-  // Pixel whose first label hit is recorded for picking; negative: none
+  // Pixel whose hit is recorded for picking; negative: none
   { name: 'pickPixel',       type: 'vec2f' },
+  { name: 'pickVoxel',       type: 'u32' },
 ]);
 
 // ---------------------------------------------------------------------------

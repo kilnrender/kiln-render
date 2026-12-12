@@ -32,6 +32,7 @@ describe('COMPUTE_UNIFORMS layout', () => {
       gradientOpacity: 468,
       orthographic: 472,
       pickPixel: 480,
+      pickVoxel: 488,
     });
   });
 

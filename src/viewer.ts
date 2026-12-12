@@ -4,7 +4,7 @@
  * KilnEngine. App layer handles UI.
  */
 
-import { KilnEngine, EngineOptions } from './engine.js';
+import { KilnEngine, EngineOptions, type VoxelPick } from './engine.js';
 import type { Renderer, VolumeRenderMode } from './core/renderer.js';
 import { Camera, Projection, UpAxis } from './core/camera.js';
 import type { TransferFunction, TFPreset } from './core/transfer-function.js';
@@ -257,14 +257,25 @@ export class KilnViewer {
    * isn't this viewer's or no label layer is shown.
    */
   pickLabels(canvas: HTMLCanvasElement, clientX: number, clientY: number): Promise<LabelPick | null> {
+    const pixel = this.pickPixel(canvas, clientX, clientY);
+    return pixel ? this.engine.pickLabels(...pixel) : Promise.resolve(null);
+  }
+
+  /** Inspect a pointer position on the main canvas or a pane. See KilnEngine.pickVoxel. */
+  pickVoxel(canvas: HTMLCanvasElement, clientX: number, clientY: number): Promise<VoxelPick | null> {
+    const pixel = this.pickPixel(canvas, clientX, clientY);
+    return pixel ? this.engine.pickVoxel(...pixel) : Promise.resolve(null);
+  }
+
+  private pickPixel(canvas: HTMLCanvasElement, clientX: number, clientY: number): [number, number, number] | null {
     const view = canvas === this.canvas ? 0 : this.panes.findIndex(p => p.canvas === canvas) + 1;
-    if (this.disposed || view < 0 || (view === 0 && canvas !== this.canvas)) return Promise.resolve(null);
+    if (this.disposed || (view === 0 && canvas !== this.canvas)) return null;
     const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return Promise.resolve(null);
+    if (rect.width === 0 || rect.height === 0) return null;
     const x = (clientX - rect.left) * canvas.width / rect.width;
     const y = (clientY - rect.top) * canvas.height / rect.height;
-    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return Promise.resolve(null);
-    return this.engine.pickLabels(x, y, view);
+    if (!(x >= 0 && y >= 0 && x < canvas.width && y < canvas.height)) return null;
+    return [Math.floor(x), Math.floor(y), view];
   }
 
   /** Switch source channels/timepoint in place (see KilnEngine.setSourceSelection); the camera stays. */

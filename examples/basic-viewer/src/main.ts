@@ -16,6 +16,7 @@ import { VolumeUI } from './ui/volume-ui.js';
 import { parseSourceSelection, writeSourceSelection, applySourceSelection, routeSourceSelection } from '../../shared/source-selection.js';
 import { timeShortcuts } from '../../shared/source-controls.js';
 import { mountDatasetDialog, showDialogError } from '../../shared/dataset-dialog.js';
+import { mountVoxelInspector } from '../../shared/voxel-inspector.js';
 import { mountToast } from '../../shared/toast.js';
 import { setupShareButton } from '../../shared/share-button.js';
 import { setupScreenshotButton } from '../../shared/screenshot.js';
@@ -245,6 +246,7 @@ async function main() {
     ui.syncFromState();
 
     const toast = mountToast();
+    mountVoxelInspector(viewer);
     // Label layers (segmentations) for datasets that can have them, in a panel below Controls
     if (viewer.engine.dataProvider.labelLocation) {
       mountLabelsPanel(viewer, ui.dock, { notify: (message) => toast.show(message, 4000) });
@@ -254,6 +256,7 @@ async function main() {
     mountScaleBar(viewer, canvas);
     mountLayoutButton(quad);
     mountShortcuts([
+      { keys: [], display: 'Shift + click', label: 'Inspect voxel' },
       { keys: ['1', '2', '3', '4'], display: '1 – 4', label: 'DVR / MIP / ISO / Slice',
         run: (e) => ui.setBaseMode((['dvr', 'mip', 'iso', 'slice'] as const)[Number(e.key) - 1]!) },
       { keys: ['a', 'A'], display: 'A', label: 'Auto contrast', run: () => ui.autoContrast() },

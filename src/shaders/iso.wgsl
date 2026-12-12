@@ -86,6 +86,7 @@ fn rayMarchISO(
                 // Gradient is in stored-texel units; normalise so the threshold means the
                 // same on every atlas format
                 if (length(gradient) * floatInvRange >= 0.001) {
+                    considerVoxel(surfaceVoxel, 1.0);
                     let normal = -normalize(gradient);
                     let tfColor = textureSampleLevel(tfTexture, tfSampler, vec2f(isoValue, 0.5), 0.0);
                     // Tint layers colour the isosurface by the label just inside it

@@ -57,7 +57,7 @@ export class DecompressionPool {
   }
 
   /** Decompress a gzip buffer of `sourceFormat` voxels, converted to the target format. */
-  decompress(compressedData: ArrayBuffer, sourceFormat: SourceFormat): Promise<Uint8Array> {
+  decompress(compressedData: ArrayBuffer, sourceFormat: SourceFormat, targetFormat = this.targetFormat): Promise<Uint8Array> {
     return new Promise((resolve, reject) => {
       const id = this.requestId++;
       const worker = this.workers[this.nextWorkerIndex]!;
@@ -69,7 +69,7 @@ export class DecompressionPool {
         id,
         data: compressedData,
         sourceFormat,
-        targetFormat: this.targetFormat,
+        targetFormat,
       };
       // Transfer ownership to worker (zero-copy)
       worker.postMessage(request, [compressedData]);
