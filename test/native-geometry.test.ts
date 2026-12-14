@@ -90,6 +90,14 @@ describe('StreamingManager geometry with a per-axis level model', () => {
     expect(g.getVoxelWorldSize(1)).toBeCloseTo(2 / 2048);  // level 1: only XY refine, Z is native
   });
 
+  it('a level errorScale replaces the exponent-derived SSE voxel size', () => {
+    const flat = buildPyramid([{ dims: [2048, 2048, 35] }, { dims: [1024, 1024, 35] }]).levels;
+    flat[1]!.errorScale = 0.5; // half the largest level-0 voxel (10 / 2048)
+    const g = geometry(new DatasetConfig([2048, 2048, 35], [1, 1, 10], 100, flat));
+    expect(g.getVoxelWorldSize(0)).toBeCloseTo(10 / 2048); // no errorScale: unchanged
+    expect(g.getVoxelWorldSize(1)).toBeCloseTo(5 / 2048);
+  });
+
   it('parent lookup divides by the per-axis ratio', () => {
     const g = geometry(nativeConfig(), ['lod1:1/0/0']); // key = lod:z/y/x
     expect(g.findParentBrick(1, 1, 1, 0)?.lod).toBe(1); // z stays 1 (ratio 1), x/y halve

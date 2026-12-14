@@ -63,6 +63,8 @@ public/datasets/myvolume/
 }
 ```
 
+A level may also carry an optional `errorScale`: its effective voxel size relative to the largest level-0 voxel. Kiln then uses it for LOD selection instead of the error it derives from the level's downsampling. Use it when levels coarsen one axis at a time, so that each level switches at its own distance. Kiln accepts up to 32 levels.
+
 `lod0_index.json`: keys are `x/y/z` brick coordinates, bricks are written with x varying fastest, `size` is the compressed size and the statistics cover the 64³ core. A brick whose `max` is below the empty threshold is skipped without a request. `totalBytes` is the size of the `.bin` file.
 
 ```json

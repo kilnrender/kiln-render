@@ -1714,6 +1714,12 @@ export class StreamingManager {
   private getVoxelWorldSize(lod: number): number {
     const normalizedSize = this.config.normalizedSize;
     const dims = this.config.dimensions;
+    // Converter-supplied scale (lets levels that coarsen one axis at a time switch at
+    // distinct distances instead of all sharing the max-axis error).
+    const errorScale = this.config.levelErrorScale(lod);
+    if (errorScale !== undefined) {
+      return Math.max(...[0, 1, 2].map(a => normalizedSize[a]! / dims[a]!)) * errorScale;
+    }
     const exponent = this.config.levelExponent(lod);
     const improvable = [0, 1, 2].filter(a => exponent[a]! > 0);
     const axes = improvable.length > 0 ? improvable : [0, 1, 2];
