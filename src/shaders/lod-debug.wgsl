@@ -48,6 +48,11 @@ fn rayMarchLOD(
             if (tSample > brick.tEnd) { break; }
 
             let pos = rayOrigin + rayDir * tSample;
+            // crop shapes: a removed sample is neither fetched nor composited
+            if (cropIsRemoved(pos)) {
+                tSample += brick.stepSize;
+                continue;
+            }
             let voxel = normalizedToVoxel(pos, normalizedSize, datasetSize);
             let rawDensity = sampleAtlasAffine(voxel, brick.atlasOffset, brick.atlasScale);
             let density = clamp((rawDensity - uniforms.floatMin) * floatInvRange, 0.0, 1.0);

@@ -26,6 +26,11 @@ fn labelMarchBrick(m: ptr<function, LabelMarch>, valid: bool, indirection: vec4u
     }
 }
 
+// A sample removed by a crop shape: the layers' surfaces end there, and start again where the ray comes out
+fn labelMarchSkip(m: ptr<function, LabelMarch>) {
+    for (var i = 0u; i < labelParams.layerCount; i++) { (*m).prev[i] = 0u; }
+}
+
 // The label layers at one sample. Returns the premultiplied colour of surfaces starting here, to
 // composite in front of the image sample, and leaves the sample's tint in m.tint. `shade` lights
 // surfaces from the mask gradient.

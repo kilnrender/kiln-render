@@ -139,6 +139,7 @@ export default defineConfig({
           { text: 'Compositing modes', link: '/rendering/compositing' },
           { text: 'Multichannel', link: '/rendering/multichannel' },
           { text: 'Labels', link: '/rendering/labels' },
+          { text: 'Crop shapes', link: '/rendering/crop' },
           { text: 'Resolution & TAA', link: '/rendering/resolution-taa' },
         ],
       },

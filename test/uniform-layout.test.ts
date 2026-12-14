@@ -12,7 +12,7 @@ import { COMPUTE_UNIFORMS, LABEL_UNIFORMS, SLICE_UNIFORMS } from '../src/shaders
 
 describe('COMPUTE_UNIFORMS layout', () => {
   it('has the expected total size (multiple of 16)', () => {
-    expect(COMPUTE_UNIFORMS.size).toBe(496);
+    expect(COMPUTE_UNIFORMS.size).toBe(1584);
     expect(COMPUTE_UNIFORMS.size % 16).toBe(0);
   });
 
@@ -28,10 +28,12 @@ describe('COMPUTE_UNIFORMS layout', () => {
       channelWindowCenter: 240,
       channelWindowWidth: 256,
       lodScales: 272,
-      shading: 464,
-      gradientOpacity: 468,
-      orthographic: 472,
-      pickPixel: 480,
+      shading: 784,         // after the 32 lodScales vec4s
+      gradientOpacity: 788,
+      orthographic: 792,
+      pickPixel: 800,
+      cropCount: 808,       // after pickPixel's vec2f
+      cropShapes: 816,      // 8 shapes x 6 vec4f, 16-aligned
     });
   });
 
@@ -44,7 +46,7 @@ describe('COMPUTE_UNIFORMS layout', () => {
 
 describe('SLICE_UNIFORMS layout', () => {
   it('has the expected total size (multiple of 16)', () => {
-    expect(SLICE_UNIFORMS.size).toBe(432);
+    expect(SLICE_UNIFORMS.size).toBe(752);
     expect(SLICE_UNIFORMS.size % 16).toBe(0);
   });
 

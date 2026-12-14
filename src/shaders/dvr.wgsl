@@ -98,6 +98,12 @@ fn rayMarchDVR(
             if (tSample > brick.tEnd) { break; }
 
             let pos = rayOrigin + rayDir * tSample;
+            // crop shapes: a removed sample is neither fetched nor composited
+            if (cropIsRemoved(pos)) {
+                if (labelCount > 0u) { labelMarchSkip(&lm); }
+                tSample += brick.stepSize;
+                continue;
+            }
             let voxel = normalizedToVoxel(pos, normalizedSize, datasetSize);
 
             // Label surfaces starting here lie in front of this sample

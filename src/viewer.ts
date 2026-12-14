@@ -11,6 +11,7 @@ import type { TransferFunction, TFPreset } from './core/transfer-function.js';
 import type { StreamingManager } from './streaming/streaming-manager.js';
 import type { DataProvider, SourceSelection, VolumeMetadata } from './data/data-provider.js';
 import type { LoadMilestones } from './core/milestones.js';
+import type { ResolvedCropShape } from './core/crop.js';
 import type { MemoryStats } from './core/memory-stats.js';
 import type { LabelManager, LabelPick } from './labels/label-manager.js';
 import type { LabelLayerState } from './labels/label-layer.js';
@@ -44,6 +45,8 @@ export interface ViewerState {
   projection: Projection;
   clipMin: [number, number, number];
   clipMax: [number, number, number];
+  /** Crop shapes, every field filled in (feed it back as the `crop` option) */
+  crop: ResolvedCropShape[];
   sliceX: number;
   sliceY: number;
   sliceZ: number;
@@ -299,6 +302,7 @@ export class KilnViewer {
         this.renderer.clipMax[1]!,
         this.renderer.clipMax[2]!,
       ],
+      crop: this.renderer.getCropShapes(),
       sliceX: this.renderer.sliceX,
       sliceY: this.renderer.sliceY,
       sliceZ: this.renderer.sliceZ,

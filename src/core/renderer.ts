@@ -9,6 +9,8 @@ import { TransferFunction } from './transfer-function.js';
 import { VolumeResources } from './volume-resources.js';
 import { wireframeShader, axisShader, buildComputeShader, blitShader, accumulateShader, buildSlicePlanesShader } from '../shaders/index.js';
 import { COMPUTE_UNIFORMS, SLICE_UNIFORMS, MAX_LOD_LEVELS } from '../shaders/uniform-layout.js';
+import { resolveCropShapes, packCropShapes, cropShapeRemoves, MAX_CROP_SHAPES, CROP_SHAPE_VECS } from './crop.js';
+import type { CropShape, ResolvedCropShape } from './crop.js';
 import type { DatasetConfig } from './config.js';
 import { RayVisibility } from '../streaming/ray-visibility.js';
 import { PICK_BYTES } from '../labels/label-gpu.js';
@@ -113,6 +115,11 @@ export class Renderer {
   // Axis-aligned clipping planes (0-1 normalized range)
   clipMin = new Float32Array([0, 0, 0]);
   clipMax = new Float32Array([1, 1, 1]);
+
+  // Crop shapes (plane / box / cylinder / sphere), see core/crop.ts. Set them with setCropShapes().
+  private cropShapes: ResolvedCropShape[] = [];
+  // JSON of cropShapes, so syncLook() can tell whether another renderer's shapes differ
+  private cropKey = '[]';
 
   // Slice planes — active when volumeRenderMode === 'slice'
   sliceX = 0.5;
@@ -222,6 +229,10 @@ export class Renderer {
   private readonly invVPScratch = new Float32Array(16);
   private readonly computeUniformScratch = new Float32Array(COMPUTE_UNIFORMS.size / 4);
   private readonly computeUniformView = new DataView(this.computeUniformScratch.buffer);
+  // the crop table inside the compute uniforms (only rewritten when the shapes change)
+  private readonly cropTable = new Float32Array(
+    this.computeUniformScratch.buffer, COMPUTE_UNIFORMS.offsets.cropShapes, MAX_CROP_SHAPES * CROP_SHAPE_VECS * 4,
+  );
   private readonly accumScratch = new Float32Array(4);
   private readonly sliceUniformScratch = new Float32Array(SLICE_UNIFORMS.size / 4);
   private readonly sliceUniformView = new DataView(this.sliceUniformScratch.buffer);
@@ -453,6 +464,34 @@ export class Renderer {
     this.onDirty?.();
   }
 
+  /**
+   * Replaces the crop shapes: parts of the volume (plane, box, cylinder, sphere; the inside or the
+   * outside of each) that the 3D view leaves out. Shapes that are disabled stay in the list but remove
+   * nothing; at most MAX_CROP_SHAPES are kept. An empty list or null removes all cropping.
+   * Returns the number of shapes now in the list. See core/crop.ts for the coordinates.
+   */
+  setCropShapes(shapes: readonly CropShape[] | null | undefined): number {
+    this.cropShapes = resolveCropShapes(shapes);
+    this.cropKey = JSON.stringify(this.cropShapes);
+    const active = packCropShapes(this.cropShapes, this.config.normalizedSize, this.cropTable);
+    this.computeUniformView.setUint32(COMPUTE_UNIFORMS.offsets.cropCount, active, true);
+    this.resetAccumulation();
+    return this.cropShapes.length;
+  }
+
+  /** A copy of the crop shapes, with every field filled in (disabled ones included). */
+  getCropShapes(): ResolvedCropShape[] {
+    return this.cropShapes.map((s) => ({
+      ...s, center: [...s.center], size: [...s.size], rotation: [...s.rotation],
+    }));
+  }
+
+  /** Whether the crop shapes remove a world position (the 3D view leaves it out): for picking points the way they are drawn. */
+  isCropRemoved(p: [number, number, number]): boolean {
+    for (const s of this.cropShapes) if (cropShapeRemoves(s, this.config.normalizedSize, p)) return true;
+    return false;
+  }
+
   /** Reset temporal accumulation (call when rendering parameters change) */
   resetAccumulation(): void {
     for (const set of this.scaleSets.values()) {
@@ -479,6 +518,11 @@ export class Renderer {
         this[key].set(src[key]);
         changed = true;
       }
+    }
+    // the crop shapes are part of the shared look too
+    if (this.cropKey !== src.cropKey) {
+      this.setCropShapes(src.getCropShapes());
+      changed = true;
     }
     return changed;
   }

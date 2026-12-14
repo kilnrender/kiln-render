@@ -1,5 +1,7 @@
 /** Single source of truth for WGSL uniform struct layouts. */
 
+import { MAX_CROP_SHAPES, CROP_SHAPE_VECS } from '../core/crop.js';
+
 type WGSLType =
   | 'f32' | 'u32' | 'i32'
   | 'vec2f' | 'vec3f' | 'vec4f'
@@ -63,10 +65,13 @@ function defineUniformStruct<T extends string>(
 }
 
 /** Per-level scale table length; datasets with more levels are rejected at load. */
-export const MAX_LOD_LEVELS = 12;
+// Fine LOD ladders (several levels per 2x octave, see errorScale)
+// need more levels. Only costs 16 B per level in the lodScales uniform arrays; the indirection
+// texel stores lod+1 in 8 bits.
+export const MAX_LOD_LEVELS = 32;
 
 // ---------------------------------------------------------------------------
-// Compute shader uniforms (480 bytes)
+// Compute shader uniforms (1584 bytes)
 // ---------------------------------------------------------------------------
 export const COMPUTE_UNIFORMS = defineUniformStruct([
   { name: 'inverseViewProj', type: 'mat4x4f' },
@@ -96,6 +101,8 @@ export const COMPUTE_UNIFORMS = defineUniformStruct([
   { name: 'orthographic',    type: 'u32' },
   // Pixel whose first label hit is recorded for picking; negative: none
   { name: 'pickPixel',       type: 'vec2f' },
+  { name: 'cropCount',       type: 'u32' },
+  { name: 'cropShapes',      type: `array<vec4f, ${MAX_CROP_SHAPES * CROP_SHAPE_VECS}>` },
 ]);
 
 // ---------------------------------------------------------------------------
