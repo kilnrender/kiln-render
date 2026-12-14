@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A scale bar in both viewers, bottom left of the main view, when the dataset's spatial axes have a unit (OME-Zarr `axes[].unit`). It shows a round length at the camera target and follows zoom and resizing. `VolumeMetadata.spatialUnit` carries the unit.
 
 ### Changed
+- The brick atlas is no longer capped at 10³ slots (660³ voxels). It grows up to 32³ slots, limited by the device's `maxTextureDimension3D` and the atlas VRAM budget (`atlasBudgetBytes`). With the default budget, one 16-bit channel now gets 13³ slots instead of 10³. If allocating the atlas runs out of GPU memory, Kiln retries with a grid one slot smaller per axis instead of rendering from an invalid texture.
 - Plain error messages for datasets Kiln can't open as a volume. An HCS plate or well says which path to add to the URL to reach an image. A plain Zarr array, an empty location and a 2D image each say so. An unreachable server names the URL and mentions CORS, the usual cause.
 
 ### Fixed
