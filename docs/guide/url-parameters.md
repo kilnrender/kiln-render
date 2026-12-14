@@ -13,7 +13,8 @@ The demo viewer reads its state from the URL; **Share** (top right) copies the c
 | `density` | 0.1–10 | DVR opacity scale |
 | `shade` | 0–1 | DVR gradient shading (default 0) |
 | `boundary` | 0–1 | DVR boundary emphasis: opacity follows gradient magnitude (default 0) |
-| `tf` | `grayscale`, `grayscale-inverted`, `coolwarm`, `hot`, `cool`, `viridis`, `plasma`, `seismic` | Transfer function preset |
+| `tf` | `grayscale`, `grayscale-inverted`, `coolwarm`, `hot`, `cool`, `viridis`, `plasma`, `seismic`, `custom` | Transfer function preset (`custom` needs `tfstops`) |
+| `tfstops` | `pos:rrggbb` pairs, e.g. `0:000000,0.5:ff8800,1:ffffff` | Custom colour map: colours interpolated linearly between the stops (sets `tf=custom`; single-channel viewer) |
 | `tfpts` | x,y pairs, e.g. `0,0,0.5,0.8,1,1` | Transfer function opacity points |
 | `up` | `x`, `y`, `z`, `-x`, `-y`, `-z` | Camera up axis |
 | `cam` | `rx,ry,dist,tx,ty,tz` | Camera rotation, distance and target |

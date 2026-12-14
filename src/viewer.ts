@@ -7,7 +7,7 @@
 import { KilnEngine, EngineOptions } from './engine.js';
 import type { Renderer, VolumeRenderMode } from './core/renderer.js';
 import { Camera, Projection, UpAxis } from './core/camera.js';
-import type { TransferFunction, TFPreset } from './core/transfer-function.js';
+import type { TransferFunction, TFPreset, ColorStop } from './core/transfer-function.js';
 import type { StreamingManager } from './streaming/streaming-manager.js';
 import type { DataProvider, SourceSelection, VolumeMetadata } from './data/data-provider.js';
 import type { LoadMilestones } from './core/milestones.js';
@@ -38,6 +38,8 @@ export interface ViewerState {
   /** User-intended render scale (not the 0.25 interaction override) */
   renderScale: number;
   tfPreset: TFPreset;
+  /** Colour stops of the 'custom' preset, else null */
+  tfColorStops: ColorStop[] | null;
   tfPoints: Array<{ x: number; y: number }>;
   upAxis: UpAxis;
   cam: [number, number, number, number, number, number];
@@ -285,6 +287,7 @@ export class KilnViewer {
       isoValue: this.renderer.isoValue,
       renderScale: this.engine.renderScale,
       tfPreset: this.transferFunction.preset,
+      tfColorStops: this.transferFunction.getColorStops(),
       tfPoints: this.transferFunction.getOpacityPoints(),
       upAxis: this.camera.getUpAxis(),
       cam: [rx, ry, dist, tx, ty, tz],

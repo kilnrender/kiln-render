@@ -2,7 +2,14 @@
  * Transfer function - maps density to RGBA color
  */
 
-export type TFPreset = 'grayscale' | 'grayscale-inverted' | 'hot' | 'cool' | 'viridis' | 'plasma' | 'coolwarm' | 'seismic';
+/** 'custom' = colours from user-defined stops, see TransferFunction.setColorStops() */
+export type TFPreset = 'grayscale' | 'grayscale-inverted' | 'hot' | 'cool' | 'viridis' | 'plasma' | 'coolwarm' | 'seismic' | 'custom';
+
+/** A colour stop of the custom colour map: position 0–1 and a '#rrggbb' colour. */
+export interface ColorStop {
+  pos: number;
+  color: string;
+}
 
 export interface OpacityPoint {
   x: number;  // 0-1 density
@@ -16,6 +23,8 @@ export class TransferFunction {
   private colorData: Uint8Array;  // RGB only, no alpha
   private opacityPoints: OpacityPoint[];
   preset: TFPreset = 'grayscale';
+  /** The last user-defined colour stops; the colour map while the preset is 'custom'. */
+  private colorStops: ColorStop[] | null = null;
   /** Bumped whenever the texture is rewritten, so other views can tell the look changed. */
   version = 0;
 
@@ -49,6 +58,14 @@ export class TransferFunction {
   }
 
   setPreset(preset: TFPreset): void {
+    if (preset === 'custom') {
+      if (this.colorStops) {
+        this.setColorStops(this.colorStops);
+        return;
+      }
+      preset = 'grayscale';  // nothing to be custom about yet
+    }
+    // A built-in preset keeps the stops, so setPreset('custom') can bring them back
     this.preset = preset;
 
     for (let i = 0; i < this.size; i++) {
@@ -191,6 +208,65 @@ export class TransferFunction {
 
   getOpacityPoints(): OpacityPoint[] {
     return [...this.opacityPoints];
+  }
+
+  /**
+   * Defines the colour map from colour stops (linear interpolation between them), so the
+   * preset becomes 'custom'. The opacity curve is left alone. Stops are { pos, color } with color
+   * '#rrggbb' or [r, g, b] (0–255); invalid entries are dropped, positions are clamped and sorted, and
+   * missing end points at 0 and 1 are added with the nearest colour. Returns the normalised stops
+   * (hex colours), or null (nothing changed) if no valid stop was given.
+   */
+  setColorStops(stops: ReadonlyArray<{ pos: number; color: string | readonly number[] }>): ColorStop[] | null {
+    const hex = /^#[0-9a-f]{6}$/i;
+    const toRgb = (c: unknown): [number, number, number] | null => {
+      if (typeof c === 'string' && hex.test(c)) {
+        const n = parseInt(c.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      if (Array.isArray(c) && c.length >= 3 && c.slice(0, 3).every(Number.isFinite)) {
+        const v = c.slice(0, 3).map(x => Math.round(Math.min(255, Math.max(0, x as number))));
+        return [v[0]!, v[1]!, v[2]!];
+      }
+      return null;
+    };
+    const ok: Array<{ pos: number; rgb: [number, number, number] }> = [];
+    for (const s of stops ?? []) {
+      const rgb = s && Number.isFinite(s.pos) ? toRgb(s.color) : null;
+      if (rgb) ok.push({ pos: Math.min(1, Math.max(0, s.pos)), rgb });
+    }
+    if (!ok.length) return null;
+    ok.sort((a, b) => a.pos - b.pos);
+    const pts: typeof ok = [];
+    for (const s of ok) {
+      if (pts.length && s.pos - pts[pts.length - 1]!.pos < 1e-6) pts[pts.length - 1] = s;  // same position: the later one wins
+      else pts.push(s);
+    }
+    if (pts[0]!.pos > 0) pts.unshift({ pos: 0, rgb: pts[0]!.rgb });
+    if (pts[pts.length - 1]!.pos < 1) pts.push({ pos: 1, rgb: pts[pts.length - 1]!.rgb });
+    if (pts.length < 2) pts.push({ pos: 1, rgb: pts[0]!.rgb });
+
+    let k = 1;
+    for (let i = 0; i < this.size; i++) {
+      const t = i / (this.size - 1);
+      while (k < pts.length - 1 && pts[k]!.pos < t) k++;
+      const a = pts[k - 1]!, b = pts[k]!;
+      const span = b.pos - a.pos;
+      const f = span > 0 ? Math.min(1, Math.max(0, (t - a.pos) / span)) : 0;
+      for (let c = 0; c < 3; c++) {
+        this.colorData[i * 3 + c] = Math.round(a.rgb[c]! + (b.rgb[c]! - a.rgb[c]!) * f);
+      }
+    }
+    const toHex = (rgb: readonly number[]) => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+    this.colorStops = pts.map(p => ({ pos: p.pos, color: toHex(p.rgb) }));
+    this.preset = 'custom';
+    this.updateTexture();
+    return this.getColorStops();
+  }
+
+  /** The colour stops of the 'custom' preset (a copy), or null for a built-in preset. */
+  getColorStops(): ColorStop[] | null {
+    return this.preset === 'custom' && this.colorStops ? this.colorStops.map(s => ({ ...s })) : null;
   }
 
   /** RGB (0–255) of the colour map at t in [0, 1]. */

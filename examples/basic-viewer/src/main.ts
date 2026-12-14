@@ -62,6 +62,7 @@ function parseURLParams(): {
   slices?: [number, number, number];
   sliceVis?: [boolean, boolean, boolean];
   tfPoints?: Array<{ x: number; y: number }>;
+  tfStops?: Array<{ pos: number; color: string }>;
   wireframe?: boolean;
   axis?: boolean;
   quad: boolean;
@@ -124,6 +125,17 @@ function parseURLParams(): {
     }
   }
 
+  // Custom colour map: pos:rrggbb pairs, e.g. 0:000000,0.5:ff8800,1:ffffff
+  let tfStops: Array<{ pos: number; color: string }> | undefined;
+  const tfStopsStr = params.get('tfstops');
+  if (tfStopsStr) {
+    const stops = tfStopsStr.split(',').map(s => {
+      const [pos, hex] = s.split(':');
+      return { pos: Number(pos), color: `#${hex ?? ''}` };
+    });
+    if (stops.every(s => Number.isFinite(s.pos) && /^#[0-9a-f]{6}$/i.test(s.color))) tfStops = stops;
+  }
+
   return {
     dataset: params.get('dataset') ?? DEFAULT_VOLUME_SOURCE,
     mode: (params.get('mode') as VolumeRenderMode) ?? undefined,
@@ -145,6 +157,7 @@ function parseURLParams(): {
     slices,
     sliceVis,
     tfPoints,
+    tfStops,
     wireframe: params.get('wireframe') === '1' ? true : undefined,
     axis: params.get('axis') === '1' ? true : undefined,
     quad: params.get('layout') === 'quad',
@@ -194,6 +207,7 @@ async function main() {
     isoValue: urlParams.iso,
     tfPreset: urlParams.tf as TFPreset | undefined,
     tfPoints: urlParams.tfPoints,
+    tfColorStops: urlParams.tfStops,
     upAxis: urlParams.up as UpAxis | undefined,
     cam: urlParams.cam,
     projection: urlParams.projection,
@@ -278,6 +292,9 @@ async function main() {
       p.set('boundary', state.gradientOpacity.toFixed(2));
       p.set('iso', state.isoValue.toFixed(2));
       p.set('tf', state.tfPreset);
+      if (state.tfColorStops) {
+        p.set('tfstops', state.tfColorStops.map(s => `${+s.pos.toFixed(3)}:${s.color.slice(1)}`).join(','));
+      }
       p.set('tfpts', state.tfPoints.map(pt => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`).join(','));
       p.set('up', state.upAxis);
       p.set('scale', state.renderScale.toFixed(2));
