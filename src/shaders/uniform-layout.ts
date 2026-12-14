@@ -1,5 +1,7 @@
 /** Single source of truth for WGSL uniform struct layouts. */
 
+import { MAX_CROP_SHAPES, CROP_SHAPE_VECS } from '../core/crop.js';
+
 type WGSLType =
   | 'f32' | 'u32' | 'i32'
   | 'vec2f' | 'vec3f' | 'vec4f'
@@ -69,7 +71,7 @@ function defineUniformStruct<T extends string>(
 export const MAX_LOD_LEVELS = 32;
 
 // ---------------------------------------------------------------------------
-// Compute shader uniforms (816 bytes)
+// Compute shader uniforms (1584 bytes)
 // ---------------------------------------------------------------------------
 export const COMPUTE_UNIFORMS = defineUniformStruct([
   { name: 'inverseViewProj', type: 'mat4x4f' },
@@ -99,6 +101,8 @@ export const COMPUTE_UNIFORMS = defineUniformStruct([
   { name: 'orthographic',    type: 'u32' },
   // Pixel whose first label hit is recorded for picking; negative: none
   { name: 'pickPixel',       type: 'vec2f' },
+  { name: 'cropCount',       type: 'u32' },
+  { name: 'cropShapes',      type: `array<vec4f, ${MAX_CROP_SHAPES * CROP_SHAPE_VECS}>` },
 ]);
 
 // ---------------------------------------------------------------------------

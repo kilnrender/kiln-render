@@ -10,6 +10,7 @@ import type { LoadMilestones } from './core/milestones.js';
 import { jsHeapBytes } from './core/memory-stats.js';
 import type { MemoryStats } from './core/memory-stats.js';
 import type { PyramidLevel, PyramidPolicy } from './core/pyramid.js';
+import type { CropShape } from './core/crop.js';
 import { Renderer, VolumeRenderMode } from './core/renderer.js';
 import { VolumeResources } from './core/volume-resources.js';
 import { TransferFunction, TFPreset } from './core/transfer-function.js';
@@ -63,6 +64,8 @@ export interface EngineOptions {
   clipMin?: [number, number, number];
   /** Axis-aligned clip maximum, normalised 0–1 */
   clipMax?: [number, number, number];
+  /** Crop shapes that remove parts of the volume from the 3D view (see core/crop.ts) */
+  crop?: CropShape[];
   /** Transfer function colour preset */
   tfPreset?: TFPreset;
   /** Transfer function opacity control points (overrides preset defaults) */
@@ -415,6 +418,9 @@ export class KilnEngine {
       renderer.clipMax.set(options.clipMax);
       renderer.resetAccumulation();
     }
+    if (options.crop !== undefined) {
+      renderer.setCropShapes(options.crop);
+    }
     if (options.tfPreset !== undefined) {
       transferFunction.setPreset(options.tfPreset);
       renderer.resetAccumulation();
@@ -631,6 +637,7 @@ export class KilnEngine {
     renderer.floatMax = this.metadata.dataRange?.[1] ?? old.floatMax;
     renderer.clipMin.set(old.clipMin);
     renderer.clipMax.set(old.clipMax);
+    renderer.setCropShapes(old.getCropShapes());
     renderer.sliceX = old.sliceX;
     renderer.sliceY = old.sliceY;
     renderer.sliceZ = old.sliceZ;

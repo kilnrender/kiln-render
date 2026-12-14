@@ -27,6 +27,10 @@ export type { VolumeRenderMode } from './core/renderer.js';
 export type { TFPreset, OpacityPoint } from './core/transfer-function.js';
 export type { Projection, UpAxis } from './core/camera.js';
 
+// Crop shapes (plane, box, cylinder, sphere) that remove parts of the volume from the 3D view
+export type { CropShape, CropShapeType, CropMode, ResolvedCropShape } from './core/crop.js';
+export { isCropRemoved, cropSignedDistance, resolveCropShapes, MAX_CROP_SHAPES } from './core/crop.js';
+
 // Data provider interface (implement this to support custom formats)
 export type {
   SourceSelection,

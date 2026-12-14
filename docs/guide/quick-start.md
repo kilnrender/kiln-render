@@ -63,6 +63,7 @@ const viewer = await KilnViewer.create(canvas, url, {
   projection: 'perspective',    // or 'orthographic'; viewer.projection switches all views later
   clipMin: [0, 0, 0],           // 0–1
   clipMax: [1, 1, 1],
+  crop: [{ type: 'sphere', size: [0.3, 0, 0] }], // planes, boxes, cylinders, spheres cut from the 3D view
   sliceX: 0.5, sliceY: 0.5, sliceZ: 0.5,
   showSliceX: true, showSliceY: true, showSliceZ: true,
   showWireframe: false,

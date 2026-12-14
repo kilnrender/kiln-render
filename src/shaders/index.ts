@@ -5,6 +5,7 @@
 
 import { CONFIG } from '../core/config.js';
 import { COMPUTE_UNIFORMS, LABEL_UNIFORMS, MAX_LABEL_LAYERS, SLICE_UNIFORMS } from './uniform-layout.js';
+import { CROP_SHAPE_VECS } from '../core/crop.js';
 
 // Import WGSL shader sources
 import commonWGSL from './common.wgsl?raw';
@@ -15,6 +16,7 @@ import dvrWGSL from './dvr.wgsl?raw';
 import mipWGSL from './mip.wgsl?raw';
 import isoWGSL from './iso.wgsl?raw';
 import lodDebugWGSL from './lod-debug.wgsl?raw';
+import cropWGSL from './crop.wgsl?raw';
 import wireframeWGSL from './wireframe.wgsl?raw';
 import axisWGSL from './axis.wgsl?raw';
 import blitWGSL from './blit.wgsl?raw';
@@ -82,6 +84,8 @@ fn rayJitter() -> f32 {
     return rand(raySeed + uniforms.frameIndex);
 }
 
+const CROP_SHAPE_VECS: u32 = ${CROP_SHAPE_VECS}u;
+${cropWGSL}
 ${labelMarchWGSL}
 ${dvrWGSL}
 ${mipWGSL}

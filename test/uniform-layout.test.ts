@@ -12,7 +12,7 @@ import { COMPUTE_UNIFORMS, LABEL_UNIFORMS, SLICE_UNIFORMS } from '../src/shaders
 
 describe('COMPUTE_UNIFORMS layout', () => {
   it('has the expected total size (multiple of 16)', () => {
-    expect(COMPUTE_UNIFORMS.size).toBe(816);
+    expect(COMPUTE_UNIFORMS.size).toBe(1584);
     expect(COMPUTE_UNIFORMS.size % 16).toBe(0);
   });
 
@@ -32,6 +32,8 @@ describe('COMPUTE_UNIFORMS layout', () => {
       gradientOpacity: 788,
       orthographic: 792,
       pickPixel: 800,
+      cropCount: 808,       // after pickPixel's vec2f
+      cropShapes: 816,      // 8 shapes x 6 vec4f, 16-aligned
     });
   });
 

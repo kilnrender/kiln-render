@@ -79,6 +79,12 @@ fn rayMarchMIP(
             if (tSample > brick.tEnd) { break; }
 
             let pos = rayOrigin + rayDir * tSample;
+            // crop shapes: a removed sample is neither fetched nor composited
+            if (cropIsRemoved(pos)) {
+                if (labelCount > 0u) { labelMarchSkip(&lm); }
+                tSample += brick.stepSize;
+                continue;
+            }
             let voxel = normalizedToVoxel(pos, normalizedSize, datasetSize);
 
             if (labelCount > 0u && labels.a < EARLY_EXIT_ALPHA) {

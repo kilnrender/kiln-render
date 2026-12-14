@@ -22,6 +22,7 @@ fn rayMarchISO(
 
     var prevDensity = 0.0;
     var prevT = tStart;
+    var prevCropped = false;   // the previous sample was removed by a crop shape
     var t = tStart;
     var tSample = -1.0;  // sentinel: not yet initialized
 
@@ -41,6 +42,7 @@ fn rayMarchISO(
             // scale-sensitive epsilon
             t = brick.tEnd + max(0.0001, brick.tEnd * 1e-6);
             prevDensity = 0.0;  // Reset across empty space to avoid false crossings
+            prevCropped = false;
             continue;
         }
 
@@ -55,6 +57,15 @@ fn rayMarchISO(
             if (tSample > brick.tEnd) { break; }
 
             let pos = rayOrigin + rayDir * tSample;
+            // crop shapes: a removed sample is not fetched and counts as empty
+            if (cropIsRemoved(pos)) {
+                if (labelCount > 0u) { labelMarchSkip(&lm); }
+                prevDensity = 0.0;
+                prevT = tSample;
+                prevCropped = true;
+                tSample += brick.stepSize;
+                continue;
+            }
             let voxel = normalizedToVoxel(pos, normalizedSize, datasetSize);
             if (labelCount > 0u) {
                 labels += labelMarchSample(&lm, voxel, brick.cell, voxelsPerUnit, -rayDir, true) * (1.0 - labels.a);
@@ -65,6 +76,16 @@ fn rayMarchISO(
             let normalizedDensity = clamp((rawDensity - uniforms.floatMin) * floatInvRange, 0.0, 1.0);
             // Apply windowing to density for isosurface comparison
             let density = applyWindow(normalizedDensity, windowCenter, windowWidth);
+
+            // The ray comes out of a cropped region into material above the iso value: the cut face
+            // is the surface, shaded with the normal of the crop shape instead of the density gradient.
+            if (prevCropped && density >= isoValue) {
+                let tCut = refineCropBoundary(rayOrigin, rayDir, prevT, tSample);
+                let cutNormal = cropBoundaryNormal(rayOrigin + rayDir * tCut);
+                let cutColor = textureSampleLevel(tfTexture, tfSampler, vec2f(isoValue, 0.5), 0.0);
+                return vec4f(phongLighting(cutNormal, -rayDir, cutColor.rgb), 1.0);
+            }
+            prevCropped = false;
 
             // Check for isosurface crossing (isoValue is in windowed space)
             if (prevDensity < isoValue && density >= isoValue) {
