@@ -154,6 +154,11 @@ export class DatasetConfig {
     return this.levels?.[lod]?.exponent ?? [lod, lod, lod];
   }
 
+  /** Converter-supplied LOD-selection scale of `lod` (see PyramidLevel.errorScale), if any. */
+  levelErrorScale(lod: number): number | undefined {
+    return this.levels?.[lod]?.errorScale;
+  }
+
   /** Finest-grid cells (LOD-0 bricks) one brick of `lod` covers, per axis. */
   levelSpanCells(lod: number): Vec3 {
     return this.levelExponent(lod).map(e => 1 << e) as Vec3;

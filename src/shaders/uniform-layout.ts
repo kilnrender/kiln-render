@@ -63,7 +63,10 @@ function defineUniformStruct<T extends string>(
 }
 
 /** Per-level scale table length; datasets with more levels are rejected at load. */
-export const MAX_LOD_LEVELS = 12;
+// Local patch: raised from 12. Fine LOD ladders (several levels per 2x octave, see errorScale)
+// need more levels. Only costs 16 B per level in the lodScales uniform arrays; the indirection
+// texel stores lod+1 in 8 bits.
+export const MAX_LOD_LEVELS = 32;
 
 // ---------------------------------------------------------------------------
 // Compute shader uniforms (480 bytes)

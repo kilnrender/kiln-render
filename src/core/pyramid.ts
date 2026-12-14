@@ -19,6 +19,12 @@ export interface PyramidLevel {
   spacing: Vec3;
   /** Physical position of voxel (0,0,0) per axis, after group transforms. */
   origin: Vec3;
+  /**
+   * Local patch: optional LOD-selection scale written by the converter (effective voxel size relative
+   * to the largest level-0 voxel). Lets levels that coarsen one axis at a time switch at distinct
+   * distances instead of all sharing the max-axis error. Absent = derived from `exponent`.
+   */
+  errorScale?: number;
 }
 
 /** One level as read from metadata, all vectors in [x, y, z] order. */
