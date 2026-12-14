@@ -58,6 +58,7 @@ const viewer = await KilnViewer.create(canvas, url, {
   pyramid: 'native',            // or 'legacy'; omit for native with legacy fallback
   tfPreset: 'grayscale',
   tfPoints: [{ x: 0, y: 0 }, { x: 1, y: 1 }], // opacity points, override the preset's
+  tfColorStops: [{ pos: 0, color: '#000000' }, { pos: 1, color: '#ff8800' }], // custom colour map, sets tfPreset 'custom'
   upAxis: '-y',
   cam: [0.07, 3.63, 3.93, 0.10, 0.00, -0.06], // rx, ry, dist, tx, ty, tz
   projection: 'perspective',    // or 'orthographic'; viewer.projection switches all views later

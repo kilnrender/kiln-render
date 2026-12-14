@@ -383,10 +383,13 @@ export class VolumeUI {
         { label: 'Viridis', value: 'viridis' },
         { label: 'Plasma', value: 'plasma' },
         { label: 'Seismic', value: 'seismic' },
+        { label: 'Custom', value: 'custom' },
       ],
       value: this.params.tfPreset,
       onChange: (v) => {
         this.transferFunction.setPreset(v as TFPreset);
+        // 'custom' with no colour stops set falls back to grayscale
+        if (this.transferFunction.preset !== v) this.tfPresetSelect.setValue(this.transferFunction.preset);
         this.renderer.resetAccumulation();
         this.updateTFPreview();
       },

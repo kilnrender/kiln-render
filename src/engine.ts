@@ -65,6 +65,8 @@ export interface EngineOptions {
   clipMax?: [number, number, number];
   /** Transfer function colour preset */
   tfPreset?: TFPreset;
+  /** Custom colour map as colour stops (applied after tfPreset, switches the preset to 'custom') */
+  tfColorStops?: Array<{ pos: number; color: string | readonly number[] }> | null;
   /** Transfer function opacity control points (overrides preset defaults) */
   tfPoints?: Array<{ x: number; y: number }>;
   /** performance.now() when the host obtained the GPU device (for load milestones) */
@@ -417,6 +419,10 @@ export class KilnEngine {
     }
     if (options.tfPreset !== undefined) {
       transferFunction.setPreset(options.tfPreset);
+      renderer.resetAccumulation();
+    }
+    if (options.tfColorStops !== undefined && options.tfColorStops !== null) {
+      transferFunction.setColorStops(options.tfColorStops);
       renderer.resetAccumulation();
     }
     if (options.tfPoints !== undefined) {
