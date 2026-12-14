@@ -37,6 +37,8 @@ interface ShardedVolumeJson {
     brickCount: number;
     binFile: string;
     indexFile: string;
+    /** Optional LOD-selection scale (see PyramidLevel.errorScale) */
+    errorScale?: number;
   }[];
   format: 'uint8' | 'uint16';
   packed: true;
@@ -144,6 +146,13 @@ export class ShardedDataProvider implements DataProvider {
     const pyramidBuild = buildPyramid(
       raw.levels.map((level, i) => ({ dims: level.dimensions, scale: i === 0 ? raw.voxelSpacing : undefined })),
     );
+    // Optional per-level LOD-selection scale written by the converter
+    // (effective voxel size relative to the largest level-0 voxel). Absent = old behaviour.
+    raw.levels.forEach((level, i) => {
+      const es = level.errorScale;
+      const built = pyramidBuild.levels[i];
+      if (built && typeof es === 'number' && Number.isFinite(es) && es > 0) built.errorScale = es;
+    });
     if (this.pyramidPolicy === 'native' && pyramidBuild.issues.length > 0) {
       throw new UnsupportedDatasetError([...pyramidBuild.issues, LEGACY_HINT]);
     }
