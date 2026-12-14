@@ -14,7 +14,7 @@ import { Renderer, VolumeRenderMode } from './core/renderer.js';
 import { VolumeResources } from './core/volume-resources.js';
 import { TransferFunction, TFPreset } from './core/transfer-function.js';
 import { StreamingManager } from './streaming/streaming-manager.js';
-import { DatasetConfig, computeAtlasGrid, emptyBrickThresholdFor, normalizeWindow } from './core/config.js';
+import { DatasetConfig, computeAtlasGrid, emptyBrickThresholdFor, normalizeWindow, MIN_GRID_SIZE } from './core/config.js';
 import { detectBest16BitFormat } from './core/volume.js';
 import type { ViewParams } from './core/view.js';
 import type { DataProvider, SourceSelection, VolumeMetadata } from './data/data-provider.js';
@@ -178,6 +178,11 @@ interface GpuSetup {
   textureFormat: GPUTextureFormat;
   bitDepth: 8 | 16;
   atlasBudgetBytes?: number;
+  /** Local patch: the device's 3D texture limit, and the largest atlas grid that has not run out of memory yet */
+  maxTextureDim3D?: number;
+  gridLimit: number;
+  /** The grid buildGpu used last (so a failed allocation can step down from it) */
+  gridSize: number;
   /** Ray-guided brick selection; on by default, `?rayguide=0` turns it off */
   rayGuided: boolean;
   /** Experimental `?softreset=1`: soft accumulation reset on brick commits, per-pixel jitter */
@@ -356,11 +361,35 @@ export class KilnEngine {
 
     const gpu: GpuSetup = {
       outputFormat: format, textureFormat, bitDepth: effectiveBitDepth, atlasBudgetBytes: options.atlasBudgetBytes,
+      maxTextureDim3D: device.limits?.maxTextureDimension3D, gridLimit: Infinity, gridSize: 0,
       rayGuided: !isFlagDisabled('rayguide'),
       softReset: isFlagEnabled('softreset'),
       labels: new LabelGpu(device, options.labelBudgetBytes ?? DEFAULT_LABEL_BUDGET_BYTES),
     };
-    const { resources, renderer } = KilnEngine.buildGpu(device, metadata, config, gpu);
+    // Local patch: texture allocation failures are reported asynchronously (not thrown), so catch them
+    // with an error scope and step the grid down until the atlas fits instead of rendering from an
+    // invalid texture. buildGpu records the grid it used in gpu.gridSize and honours gpu.gridLimit.
+    let built: ReturnType<typeof KilnEngine.buildGpu>;
+    for (;;) {
+      device.pushErrorScope('out-of-memory');
+      let attempt: ReturnType<typeof KilnEngine.buildGpu>;
+      try {
+        attempt = KilnEngine.buildGpu(device, metadata, config, gpu);
+      } catch (e) {
+        await device.popErrorScope();
+        throw e;
+      }
+      const oom = await device.popErrorScope();
+      if (!oom) { built = attempt; break; }
+      attempt.renderer.dispose();
+      attempt.resources.dispose();
+      if (gpu.gridSize <= MIN_GRID_SIZE) {
+        throw new RangeError(`Out of memory allocating the ${gpu.gridSize}\u00b3 brick atlas: ${oom.message}`);
+      }
+      console.warn(`[Kiln] ${gpu.gridSize}\u00b3 atlas out of memory, retrying with ${gpu.gridSize - 1}\u00b3`);
+      gpu.gridLimit = gpu.gridSize - 1;
+    }
+    const { resources, renderer } = built;
     milestones.gpuReady = performance.now();
 
     // Metadata display defaults for every slot: 16-bit window, OMERO colours and visibility
@@ -464,7 +493,7 @@ export class KilnEngine {
    *  plus one working slot when finer levels exist; otherwise loading leaves permanent holes. */
   private static assertBaseFits(metadata: VolumeMetadata, numChannels: number, gpu: GpuSetup): void {
     const bytesPerVoxel = gpu.textureFormat === 'r8unorm' ? 1 : 2;
-    const slots = computeAtlasGrid(numChannels, bytesPerVoxel, gpu.atlasBudgetBytes).gridSize ** 3;
+    const slots = computeAtlasGrid(numChannels, bytesPerVoxel, gpu.atlasBudgetBytes, gpu.maxTextureDim3D, gpu.gridLimit).gridSize ** 3;
     const base = metadata.levels.find(level => level.lod === metadata.maxLod);
     const baseBricks = base ? base.brickGrid[0] * base.brickGrid[1] * base.brickGrid[2] : 0;
     const workingSlots = metadata.maxLod > 0 ? 1 : 0;
@@ -484,7 +513,8 @@ export class KilnEngine {
     // budget — a fixed 660³ × 4 channels (~2.3 GB) OOMs mobile GPUs at startup.
     KilnEngine.assertBaseFits(metadata, metadata.numChannels, gpu);
     const bytesPerVoxel = gpu.textureFormat === 'r8unorm' ? 1 : 2;
-    const { gridSize, atlasSize } = computeAtlasGrid(metadata.numChannels, bytesPerVoxel, gpu.atlasBudgetBytes);
+    const { gridSize, atlasSize } = computeAtlasGrid(metadata.numChannels, bytesPerVoxel, gpu.atlasBudgetBytes, gpu.maxTextureDim3D, gpu.gridLimit);
+    gpu.gridSize = gridSize;
     const atlasVramMB = Math.round((metadata.numChannels * atlasSize ** 3 * bytesPerVoxel) / 1e6);
     console.log(`[Kiln] atlas grid ${gridSize}³ (${atlasSize}³ voxels) × ${metadata.numChannels} channel(s) ≈ ${atlasVramMB} MB VRAM`);
 
