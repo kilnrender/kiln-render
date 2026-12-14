@@ -15,11 +15,17 @@ import type { MemoryStats } from './core/memory-stats.js';
 import type { LabelManager, LabelPick } from './labels/label-manager.js';
 import type { LabelLayerState } from './labels/label-layer.js';
 
+/** Orbit state tuples: angles and distance; plus the target; plus the exact orientation (back, up) */
+export type OrbitState3 = [number, number, number];
+export type OrbitState6 = [number, number, number, number, number, number];
+export type OrbitState12 = [...OrbitState6, number, number, number, number, number, number];
+
 export interface ViewerOptions extends EngineOptions {
   /** Camera up axis */
   upAxis?: UpAxis;
   /** Camera orbit state [rx, ry, dist] or [rx, ry, dist, tx, ty, tz] */
-  cam?: [number, number, number] | [number, number, number, number, number, number];
+  /** Orbit state: 3, 6 or 12 numbers (see Camera.getFullOrbitState) */
+  cam?: OrbitState3 | OrbitState6 | OrbitState12;
   /** Camera projection; default perspective */
   projection?: Projection;
 }
@@ -40,7 +46,8 @@ export interface ViewerState {
   tfPreset: TFPreset;
   tfPoints: Array<{ x: number; y: number }>;
   upAxis: UpAxis;
-  cam: [number, number, number, number, number, number];
+  /** Orbit state: [rotationX, rotationY, distance, targetXYZ], plus back and up vectors when the view is rolled */
+  cam: OrbitState6 | OrbitState12;
   projection: Projection;
   clipMin: [number, number, number];
   clipMax: [number, number, number];
@@ -272,7 +279,7 @@ export class KilnViewer {
 
   // State serialisation
   getState(): ViewerState {
-    const [rx, ry, dist, tx, ty, tz] = this.camera.getOrbitState();
+    const cam = this.camera.getFullOrbitState();
     return {
       sourceChannels: this.metadata.sourceChannels && [...this.metadata.sourceChannels],
       timepoint: this.metadata.timepoint,
@@ -287,7 +294,7 @@ export class KilnViewer {
       tfPreset: this.transferFunction.preset,
       tfPoints: this.transferFunction.getOpacityPoints(),
       upAxis: this.camera.getUpAxis(),
-      cam: [rx, ry, dist, tx, ty, tz],
+      cam,
       projection: this.camera.projection,
       clipMin: [
         this.renderer.clipMin[0]!,

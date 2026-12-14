@@ -16,7 +16,7 @@ The demo viewer reads its state from the URL; **Share** (top right) copies the c
 | `tf` | `grayscale`, `grayscale-inverted`, `coolwarm`, `hot`, `cool`, `viridis`, `plasma`, `seismic` | Transfer function preset |
 | `tfpts` | x,y pairs, e.g. `0,0,0.5,0.8,1,1` | Transfer function opacity points |
 | `up` | `x`, `y`, `z`, `-x`, `-y`, `-z` | Camera up axis |
-| `cam` | `rx,ry,dist,tx,ty,tz` | Camera rotation, distance and target |
+| `cam` | `rx,ry,dist,tx,ty,tz` | Camera rotation, distance and target. A view that is rolled or turned over a pole adds six numbers, the view direction and the screen up vector: `rx,ry,dist,tx,ty,tz,bx,by,bz,ux,uy,uz` |
 | `labels` | layers, comma-separated: `source[:opacity[:3d[:slices[:colour[:segments]]]]]` | Label layers in drawing order (see [Labels](/rendering/labels)). Source: a name from the dataset's `labels` group or a URI-encoded URL, `-` in front hides the layer. 3D: `surface`, `tint`, `off`; slices: `fill`, `outline`, `both`, `off`; colour: `auto` (per segment) or hex RGB; segments: dot-separated `i` (only selected), `s12` (select 12), `h3` (hide 3). E.g. `cells,nuclei:0.6:tint` |
 | `proj` | `ortho` | Orthographic projection for every view, quad panes included (default perspective; also the grid button under the orientation gizmo, or `O`) |
 | `scale` | 0.25–1 | Render resolution scale |

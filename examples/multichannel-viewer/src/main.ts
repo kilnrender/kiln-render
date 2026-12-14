@@ -9,7 +9,7 @@ import {
   getStoredHandle,
   requestPermission,
 } from 'kiln-render';
-import type { ViewerOptions, DataProvider, UpAxis, Projection } from 'kiln-render';
+import type { ViewerOptions, DataProvider, UpAxis, Projection, OrbitState3, OrbitState6, OrbitState12 } from 'kiln-render';
 import { MultichannelUI } from './ui/multichannel-ui.js';
 import type { ChannelState } from './ui/multichannel-ui.js';
 import { parseSourceSelection, writeSourceSelection, applySourceSelection, routeSourceSelection } from '../../shared/source-selection.js';
@@ -52,18 +52,18 @@ function parseURLParams(): {
   scale?: number;
   pyramid?: 'legacy' | 'native';
   mode?: string;
-  cam?: [number, number, number] | [number, number, number, number, number, number];
+  cam?: OrbitState3 | OrbitState6 | OrbitState12;
   projection?: Projection;
   wireframe?: boolean;
   channels?: ChannelState[];
   slice?: SliceParams;
 } {
   const params = new URLSearchParams(window.location.search);
-  let cam: [number, number, number] | [number, number, number, number, number, number] | undefined;
+  let cam: OrbitState3 | OrbitState6 | OrbitState12 | undefined;
   const camStr = params.get('cam');
   if (camStr) {
     const parts = camStr.split(',').map(Number);
-    if ((parts.length === 3 || parts.length === 6) && parts.every(n => !isNaN(n))) {
+    if ([3, 6, 12].includes(parts.length) && parts.every(n => !isNaN(n))) {
       cam = parts as typeof cam;
     }
   }
@@ -195,8 +195,7 @@ async function main() {
     p.set('scale', state.renderScale.toFixed(2));
     // An explicitly chosen level model (it turns off the automatic legacy fallback) stays in shared links
     if (urlParams.pyramid) p.set('pyramid', urlParams.pyramid);
-    const [rx, ry, dist, tx, ty, tz] = state.cam;
-    p.set('cam', `${rx.toFixed(3)},${ry.toFixed(3)},${dist.toFixed(3)},${tx.toFixed(3)},${ty.toFixed(3)},${tz.toFixed(3)}`);
+    p.set('cam', state.cam.map(v => v.toFixed(3)).join(','));
     if (state.projection === 'orthographic') p.set('proj', 'ortho');
     if (state.showWireframe) p.set('wireframe', '1');
     if (state.labels.length > 0) p.set('labels', writeLabelParam(state.labels));
